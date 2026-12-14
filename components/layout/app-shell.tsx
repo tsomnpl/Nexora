@@ -96,6 +96,7 @@ export function AppShell({
   const unreadCount = initialUnread;
 
   const isAdmin = user.role === "ADMIN_INSTITUT";
+  const isResponsable = user.role === "RESPONSABLE_COMMUNAUTE";
 
   const navItems: NavItem[] = isAdmin
     ? [
@@ -118,26 +119,32 @@ export function AppShell({
         { href: "/audit", label: "Journal d'activité", icon: History },
         { href: "/settings", label: "Paramètres", icon: Settings },
       ]
-    : [
-        { href: "/dashboard", label: "Mon espace", icon: LayoutDashboard },
-        { href: "/communities", label: "Ma communauté", icon: Users },
-        { href: "/events", label: "Mes événements", icon: CalendarDays },
-        { href: "/participants", label: "Mes participants", icon: UserCheck },
-        { href: "/impact", label: "Mes statistiques", icon: TrendingUp },
-        {
-          href: "/conventions",
-          label: "Documents autorisés",
-          icon: FileCheck2,
-        },
-        { href: "/aide", label: "Aide", icon: LifeBuoy },
-        {
-          href: "/notifications",
-          label: "Notifications",
-          icon: Bell,
-          badge: unreadCount,
-        },
-        { href: "/settings", label: "Paramètres", icon: Settings },
-      ];
+    : isResponsable
+      ? [
+          { href: "/dashboard", label: "Mon espace", icon: LayoutDashboard },
+          { href: "/communities", label: "Ma communauté", icon: Users },
+          { href: "/events", label: "Mes événements", icon: CalendarDays },
+          { href: "/participants", label: "Mes participants", icon: UserCheck },
+          { href: "/impact", label: "Mes statistiques", icon: TrendingUp },
+          {
+            href: "/conventions",
+            label: "Documents autorisés",
+            icon: FileCheck2,
+          },
+          { href: "/aide", label: "Aide", icon: LifeBuoy },
+          {
+            href: "/notifications",
+            label: "Notifications",
+            icon: Bell,
+            badge: unreadCount,
+          },
+          { href: "/settings", label: "Paramètres", icon: Settings },
+        ]
+      : [
+          { href: "/dashboard", label: "Mon accès", icon: LayoutDashboard },
+          { href: "/aide", label: "Aide", icon: LifeBuoy },
+          { href: "/settings", label: "Paramètres", icon: Settings },
+        ];
 
   const baseSegment = "/" + (pathname.split("/")[1] || "dashboard");
   const currentTitle = ROUTE_TITLES[baseSegment] ?? "NEXORA";

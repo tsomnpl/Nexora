@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function ConventionsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
+  if (user.role === "VISITEUR") redirect("/dashboard");
 
   const prisma = await getPrisma();
   const communities = await prisma.community.findMany({

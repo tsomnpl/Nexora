@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import type { AuthenticatedUser } from "@/lib/auth/session";
 import {
   canViewCommunity,
@@ -30,6 +30,12 @@ import {
 import { buildCollaborationTimeline } from "@/lib/public/timeline";
 import { loadPublicPortalData } from "@/lib/public/metrics";
 import { matchSupportFaq } from "@/lib/ai/support";
+import {
+  getAdminAllowlistEmails,
+  isAllowlistedAdminEmail,
+  shouldGrantAdminRole,
+} from "@/lib/auth/admin-emails";
+import { isAdmin } from "@/lib/permissions/rbac";
 
 const adminUser: AuthenticatedUser = {
   id: "u_admin",
@@ -137,6 +143,40 @@ describe("NEXORA — Couche centrale de permissions RBAC", () => {
     expect(canUseAIFeature(respA, "EVENT_REPORT", "comm_pylome_demo")).toBe(true);
     expect(canUseAIFeature(respA, "EVENT_REPORT", "comm_cloud_demo")).toBe(false);
     expect(canUseAIFeature(visitor, "EVENT_REPORT", "comm_pylome_demo")).toBe(false);
+  });
+});
+
+describe("NEXORA — Allowlist emails admin (NEXORA_ADMIN_EMAILS)", () => {
+  const prev = process.env.NEXORA_ADMIN_EMAILS;
+
+  afterEach(() => {
+    if (prev === undefined) delete process.env.NEXORA_ADMIN_EMAILS;
+    else process.env.NEXORA_ADMIN_EMAILS = prev;
+  });
+
+  it("parse une liste d'emails séparés par virgule", () => {
+    process.env.NEXORA_ADMIN_EMAILS =
+      " Admin@Institut.tg , directeur@ift.tg;autre@ift.tg ";
+    expect(getAdminAllowlistEmails()).toEqual([
+      "admin@institut.tg",
+      "directeur@ift.tg",
+      "autre@ift.tg",
+    ]);
+    expect(isAllowlistedAdminEmail("ADMIN@institut.tg")).toBe(true);
+    expect(isAllowlistedAdminEmail("inconnu@ift.tg")).toBe(false);
+    expect(shouldGrantAdminRole("directeur@ift.tg")).toBe(true);
+    expect(shouldGrantAdminRole("vis@test.local")).toBe(false);
+  });
+
+  it("refuse isAdmin si le rôle est ADMIN mais l'email hors allowlist", () => {
+    process.env.NEXORA_ADMIN_EMAILS = "seul@ift.tg";
+    expect(isAdmin(adminUser)).toBe(false);
+    expect(
+      isAdmin({
+        ...adminUser,
+        email: "seul@ift.tg",
+      }),
+    ).toBe(true);
   });
 });
 

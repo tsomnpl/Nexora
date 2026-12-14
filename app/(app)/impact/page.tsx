@@ -8,5 +8,6 @@ export const dynamic = "force-dynamic";
 export default async function ImpactPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
+  if (user.role === "VISITEUR") redirect("/dashboard");
   return <ImpactClient isAdmin={isAdmin(user)} />;
 }

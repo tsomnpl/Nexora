@@ -9,6 +9,10 @@ import {
 import { assertSameOriginWrite } from "@/lib/security/csrf";
 import { updateUserRoleSchema } from "@/lib/validations/schemas";
 import { recordAuditLog } from "@/lib/audit/logger";
+import {
+  isAdminAllowlistConfigured,
+  isAllowlistedAdminEmail,
+} from "@/lib/auth/admin-emails";
 
 export async function GET(request: Request) {
   try {
@@ -58,6 +62,31 @@ export async function PATCH(request: Request) {
 
     const parsed = updateUserRoleSchema.parse(raw);
     const prisma = await getPrisma();
+
+    const target = await prisma.user.findUnique({
+      where: { id: raw.userId },
+      select: { id: true, email: true, role: true },
+    });
+    if (!target) {
+      throw new AuthorizationError(404, "NOT_FOUND", "Utilisateur introuvable.");
+    }
+
+    if (parsed.role === "ADMIN_INSTITUT") {
+      if (!isAdminAllowlistConfigured()) {
+        throw new AuthorizationError(
+          403,
+          "ADMIN_ALLOWLIST_REQUIRED",
+          "Configurez NEXORA_ADMIN_EMAILS avant d’attribuer le rôle administrateur.",
+        );
+      }
+      if (!isAllowlistedAdminEmail(target.email)) {
+        throw new AuthorizationError(
+          403,
+          "ADMIN_EMAIL_NOT_ALLOWED",
+          "Cet email n’est pas dans la liste NEXORA_ADMIN_EMAILS. Seuls les mails autorisés peuvent être administrateurs.",
+        );
+      }
+    }
 
     const updated = await prisma.user.update({
       where: { id: raw.userId },

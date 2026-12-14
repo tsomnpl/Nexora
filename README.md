@@ -118,10 +118,11 @@ npm run build
 2. **Authentification Clerk** :
    - Créez une application sur [dashboard.clerk.com](https://dashboard.clerk.com).
    - Activez le français ou laissez `frFR` géré par NEXORA.
-   - Créez vos comptes de test (`ADMIN_INSTITUT`, `RESPONSABLE_COMMUNAUTE`, `VISITEUR`) dans Clerk ; pour promouvoir le premier administrateur, ajoutez `{"role": "ADMIN_INSTITUT"}` dans `Public metadata` de l'utilisateur sur Clerk (ou modifiez son rôle dans la table `User`).
-   - Optionnel : configurez un webhook Clerk pointant vers `https://<votre-domaine>/api/webhooks/clerk` (`user.created`, `user.updated`, `user.deleted`) et copiez `CLERK_WEBHOOK_SECRET`.
-3. **Rodium.AI** : générez une clé `rd_sk_...` sur votre compte Rodium.AI et ajoutez `RODIUM_API_KEY` dans les variables d'environnement serveur Vercel.
-4. **Déploiement Vercel** : importez le dépôt GitHub sur Vercel, renseignez les variables ci-dessus et déployez (`npm run build` génère Prisma, compile Next.js et applique les migrations SQL automatiquement).
+   - Créez vos comptes de test dans Clerk. Les rôles applicatifs sont résolus côté serveur (pas via le navigateur).
+   - Optionnel : webhook Clerk (`CLERK_WEBHOOK_SECRET`) — hors scope tant qu'il n'y a pas de domaine custom.
+3. **Admins Institut** : définissez `NEXORA_ADMIN_EMAILS` (emails séparés par virgule). **Seuls ces emails** reçoivent `ADMIN_INSTITUT`. Sur Cursor Apps, liez ce secret dans [Apps → App Secrets](https://cursor.com/dashboard/apps/security/secrets). Les responsables sont reconnus si leur email = `responsibleEmail` d'une communauté.
+4. **Rodium.AI** : générez une clé `rd_sk_...` sur votre compte Rodium.AI et ajoutez `RODIUM_API_KEY` dans les variables d'environnement serveur Vercel.
+5. **Déploiement Vercel** : importez le dépôt GitHub sur Vercel, renseignez les variables ci-dessus et déployez (`npm run build` génère Prisma, compile Next.js et applique les migrations SQL automatiquement).
 
 ---
 

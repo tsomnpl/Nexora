@@ -14,6 +14,9 @@ interface SettingsClientProps {
   databaseMode: "postgres" | "pglite-local";
   userEmail: string;
   userRole: string;
+  isAdmin: boolean;
+  adminAllowlistConfigured: boolean;
+  adminAllowlistCount: number;
 }
 
 interface ConsentItem {
@@ -30,6 +33,9 @@ export function SettingsClient({
   databaseMode,
   userEmail,
   userRole,
+  isAdmin,
+  adminAllowlistConfigured,
+  adminAllowlistCount,
 }: SettingsClientProps) {
   const [consents, setConsents] = useState<ConsentItem[]>([]);
   const [dataProcessingConsent, setDataProcessingConsent] = useState(true);
@@ -90,7 +96,24 @@ export function SettingsClient({
             Compte connecté : {userEmail} ({userRole})
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-3">
+        <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-slate-200 p-4 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-sm text-[#082B59]">
+                Admins autorisés
+              </span>
+              {adminAllowlistConfigured ? (
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              ) : (
+                <AlertCircle className="h-4 w-4 text-amber-500" />
+              )}
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {adminAllowlistConfigured
+                ? `${adminAllowlistCount} email${adminAllowlistCount > 1 ? "s" : ""} dans NEXORA_ADMIN_EMAILS. ${isAdmin ? "Votre compte est admin." : "Votre email n’est pas dans la liste."}`
+                : "NEXORA_ADMIN_EMAILS non configuré — ajoutez les mails admin dans Apps → App Secrets."}
+            </p>
+          </div>
           <div className="rounded-xl border border-slate-200 p-4 space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-sm text-[#082B59]">

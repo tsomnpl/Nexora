@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import type { Role } from "@/generated/prisma/client";
 import { getCurrentUser, type AuthenticatedUser } from "@/lib/auth/session";
+import {
+  isAdminAllowlistConfigured,
+  isAllowlistedAdminEmail,
+} from "@/lib/auth/admin-emails";
 
 export class AuthorizationError extends Error {
   status: number;
@@ -40,8 +44,18 @@ export function requireRole(
   }
 }
 
+/**
+ * Admin effectif = rôle DB + (si allowlist configurée) email autorisé.
+ * Empêche un rôle ADMIN_INSTITUT orphelin hors liste NEXORA_ADMIN_EMAILS.
+ */
 export function isAdmin(user: AuthenticatedUser): boolean {
-  return user.role === "ADMIN_INSTITUT";
+  if (user.role !== "ADMIN_INSTITUT") return false;
+  if (!isAdminAllowlistConfigured()) {
+    // Sans allowlist : le rôle DB suffit (tests / seed local).
+    // Sur app Cursor, getCurrentUser n'attribue plus ADMIN sans liste.
+    return true;
+  }
+  return isAllowlistedAdminEmail(user.email);
 }
 
 export function isResponsable(user: AuthenticatedUser): boolean {

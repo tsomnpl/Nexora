@@ -4,6 +4,10 @@ import type { Role } from "@/generated/prisma/client";
 import { getIdentity } from "@/cursor/identity";
 import { getPrisma } from "@/lib/db/prisma";
 import { isClerkConfigured, isCursorHostedApp } from "@/lib/auth/config";
+import {
+  isAdminAllowlistConfigured,
+  shouldGrantAdminRole,
+} from "@/lib/auth/admin-emails";
 
 export interface AuthenticatedUser {
   id: string;
@@ -48,15 +52,6 @@ function uniqueFallbackEmail(identityKey: string, preferredEmail: string): strin
   return `${local}+${safeKey}@${domain}`.slice(0, 190);
 }
 
-/**
- * Sur l'app privée Cursor, le gate a déjà authentifié le viewer.
- * Un rôle VISITEUR provoquait un flash dashboard → redirect `/`.
- * On élève donc vers ADMIN_INSTITUT sauf metadata Clerk explicite.
- */
-function shouldElevateVisitorOnCursorHost(): boolean {
-  return isCursorHostedApp();
-}
-
 type DbUserWithCommunity = {
   id: string;
   clerkUserId: string;
@@ -68,23 +63,136 @@ type DbUserWithCommunity = {
   community: { name: string } | null;
 };
 
-async function ensureOperatorRole(
-  dbUser: DbUserWithCommunity,
-  options: { respectExplicitVisitor: boolean },
-): Promise<DbUserWithCommunity> {
-  if (
-    dbUser.role === "VISITEUR" &&
-    shouldElevateVisitorOnCursorHost() &&
-    !options.respectExplicitVisitor
-  ) {
-    const prisma = await getPrisma();
-    return prisma.user.update({
-      where: { id: dbUser.id },
-      data: { role: "ADMIN_INSTITUT" },
-      include: { community: { select: { name: true } } },
-    });
+function asDbUser(user: {
+  id: string;
+  clerkUserId: string;
+  fullName: string;
+  email: string;
+  role: Role;
+  communityId: string | null;
+  isActive: boolean;
+  community: { name: string } | null;
+}): DbUserWithCommunity {
+  return {
+    id: user.id,
+    clerkUserId: user.clerkUserId,
+    fullName: user.fullName,
+    email: user.email,
+    role: user.role,
+    communityId: user.communityId,
+    isActive: user.isActive,
+    community: user.community,
+  };
+}
+
+/**
+ * Recalcule le rôle à chaque session :
+ * 1) email dans NEXORA_ADMIN_EMAILS → ADMIN_INSTITUT
+ * 2) sinon email = responsibleEmail d'une communauté → RESPONSABLE
+ * 3) sinon VISITEUR
+ * Metadata Clerk ADMIN n'est acceptée que si l'email est aussi allowlisté.
+ */
+async function resolveOperationalRole(params: {
+  email: string;
+  emailVerified: boolean;
+  metadataRole: Role | null;
+}): Promise<{ role: Role; communityId: string | null }> {
+  if (shouldGrantAdminRole(params.email)) {
+    return { role: "ADMIN_INSTITUT", communityId: null };
   }
-  return dbUser;
+
+  // Metadata Clerk ADMIN refusée hors allowlist.
+  if (params.metadataRole === "ADMIN_INSTITUT") {
+    // tombe sur les règles suivantes
+  } else if (params.metadataRole === "RESPONSABLE_COMMUNAUTE") {
+    // rattachement communauté toujours vérifié ci-dessous
+  } else if (params.metadataRole === "VISITEUR") {
+    return { role: "VISITEUR", communityId: null };
+  }
+
+  if (params.emailVerified && params.email.includes("@")) {
+    const prisma = await getPrisma();
+    const matchedCommunity = await prisma.community.findFirst({
+      where: {
+        responsibleEmail: { equals: params.email, mode: "insensitive" },
+      },
+      select: { id: true },
+    });
+    if (matchedCommunity) {
+      return {
+        role: "RESPONSABLE_COMMUNAUTE",
+        communityId: matchedCommunity.id,
+      };
+    }
+  }
+
+  return { role: "VISITEUR", communityId: null };
+}
+
+async function syncUserRole(
+  dbUser: DbUserWithCommunity,
+  params: {
+    email: string;
+    emailVerified: boolean;
+    metadataRole: Role | null;
+    fullName?: string;
+  },
+): Promise<DbUserWithCommunity> {
+  let resolved = await resolveOperationalRole({
+    email: params.email,
+    emailVerified: params.emailVerified,
+    metadataRole: params.metadataRole,
+  });
+
+  // Sans allowlist : ne pas dégrader un ADMIN déjà en base (seed local / transition).
+  // Avec allowlist : seuls les emails listés restent / deviennent ADMIN.
+  if (
+    !isAdminAllowlistConfigured() &&
+    dbUser.role === "ADMIN_INSTITUT" &&
+    resolved.role !== "ADMIN_INSTITUT"
+  ) {
+    resolved = { role: "ADMIN_INSTITUT", communityId: null };
+  }
+
+  const patch: {
+    role?: Role;
+    communityId?: string | null;
+    fullName?: string;
+  } = {};
+
+  if (dbUser.role !== resolved.role) patch.role = resolved.role;
+  if (dbUser.communityId !== resolved.communityId) {
+    patch.communityId = resolved.communityId;
+  }
+  if (params.fullName && params.fullName !== dbUser.fullName) {
+    patch.fullName = params.fullName;
+  }
+
+  if (Object.keys(patch).length === 0) return dbUser;
+
+  const prisma = await getPrisma();
+  return prisma.user.update({
+    where: { id: dbUser.id },
+    data: patch,
+    include: { community: { select: { name: true } } },
+  });
+}
+
+function toAuthUser(
+  dbUser: DbUserWithCommunity,
+  authProvider: "clerk" | "cursor-preview",
+): AuthenticatedUser {
+  return {
+    id: dbUser.id,
+    clerkUserId: dbUser.clerkUserId,
+    fullName: dbUser.fullName,
+    email: dbUser.email,
+    role: dbUser.role,
+    communityId: dbUser.communityId,
+    communityName: dbUser.community?.name ?? null,
+    isActive: dbUser.isActive,
+    authProvider,
+  };
 }
 
 async function resolveClerkUser(): Promise<AuthenticatedUser | null> {
@@ -100,49 +208,37 @@ async function resolveClerkUser(): Promise<AuthenticatedUser | null> {
     include: { community: { select: { name: true } } },
   });
 
+  const clerkUser = await currentUser();
+  if (!clerkUser) return null;
+
+  const preferredEmail =
+    clerkUser.primaryEmailAddress?.emailAddress ??
+    clerkUser.emailAddresses[0]?.emailAddress ??
+    null;
+  const emailVerified = preferredEmail
+    ? isVerifiedClerkEmail(clerkUser, preferredEmail)
+    : false;
+
+  const email =
+    preferredEmail && emailVerified
+      ? preferredEmail
+      : uniqueFallbackEmail(userId, preferredEmail ?? "");
+
+  const fullName =
+    [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
+    clerkUser.username ||
+    email;
+
+  const metadataRole = parseMetadataRole(
+    (clerkUser.publicMetadata as Record<string, unknown> | undefined)?.role,
+  );
+
   if (!dbUser) {
-    const clerkUser = await currentUser();
-    if (!clerkUser) return null;
-
-    const preferredEmail =
-      clerkUser.primaryEmailAddress?.emailAddress ??
-      clerkUser.emailAddresses[0]?.emailAddress ??
-      null;
-    const emailVerified = preferredEmail
-      ? isVerifiedClerkEmail(clerkUser, preferredEmail)
-      : false;
-
-    const email =
-      preferredEmail && emailVerified
-        ? preferredEmail
-        : uniqueFallbackEmail(userId, preferredEmail ?? "");
-
-    const fullName =
-      [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
-      clerkUser.username ||
-      email;
-
-    const metadataRole = parseMetadataRole(
-      (clerkUser.publicMetadata as Record<string, unknown> | undefined)?.role,
-    );
-
-    const matchedCommunity =
-      preferredEmail && emailVerified
-        ? await prisma.community.findFirst({
-            where: {
-              responsibleEmail: { equals: preferredEmail, mode: "insensitive" },
-            },
-            select: { id: true, name: true },
-          })
-        : null;
-
-    const resolvedRole: Role =
-      metadataRole ??
-      (matchedCommunity
-        ? "RESPONSABLE_COMMUNAUTE"
-        : shouldElevateVisitorOnCursorHost()
-          ? "ADMIN_INSTITUT"
-          : "VISITEUR");
+    const resolved = await resolveOperationalRole({
+      email,
+      emailVerified,
+      metadataRole,
+    });
 
     const emailTaken = await prisma.user.findUnique({
       where: { email },
@@ -161,11 +257,8 @@ async function resolveClerkUser(): Promise<AuthenticatedUser | null> {
           clerkUserId: userId,
           fullName,
           email: createEmail,
-          role: resolvedRole,
-          communityId:
-            resolvedRole === "RESPONSABLE_COMMUNAUTE"
-              ? (matchedCommunity?.id ?? null)
-              : null,
+          role: resolved.role,
+          communityId: resolved.communityId,
           isActive: true,
         },
         include: { community: { select: { name: true } } },
@@ -181,40 +274,16 @@ async function resolveClerkUser(): Promise<AuthenticatedUser | null> {
 
   if (!dbUser) return null;
 
-  const clerkUserForMeta = await currentUser().catch(() => null);
-  const explicitVisitor =
-    parseMetadataRole(
-      (clerkUserForMeta?.publicMetadata as Record<string, unknown> | undefined)
-        ?.role,
-    ) === "VISITEUR";
+  const synced = await syncUserRole(asDbUser(dbUser), {
+    email: dbUser.email.includes("@users.nexora.local") ? email : dbUser.email,
+    emailVerified:
+      emailVerified || !dbUser.email.includes("@users.nexora.local"),
+    metadataRole,
+    fullName,
+  });
 
-  const operator = await ensureOperatorRole(
-    {
-      id: dbUser.id,
-      clerkUserId: dbUser.clerkUserId,
-      fullName: dbUser.fullName,
-      email: dbUser.email,
-      role: dbUser.role,
-      communityId: dbUser.communityId,
-      isActive: dbUser.isActive,
-      community: dbUser.community,
-    },
-    { respectExplicitVisitor: explicitVisitor },
-  );
-
-  if (!operator.isActive) return null;
-
-  return {
-    id: operator.id,
-    clerkUserId: operator.clerkUserId,
-    fullName: operator.fullName,
-    email: operator.email,
-    role: operator.role,
-    communityId: operator.communityId,
-    communityName: operator.community?.name ?? null,
-    isActive: operator.isActive,
-    authProvider: "clerk",
-  };
+  if (!synced.isActive) return null;
+  return toAuthUser(synced, "clerk");
 }
 
 async function resolveCursorIdentityUser(
@@ -231,10 +300,10 @@ async function resolveCursorIdentityUser(
   const preferredEmail = identity.email?.trim() || "";
   const emailVerified = Boolean(identity.emailVerified && preferredEmail);
   const fullName = identity.name?.trim() || "Utilisateur NEXORA";
-
-  const privateAppOperator =
-    identity.appVisibility === "private" || shouldElevateVisitorOnCursorHost();
-  const initialRole: Role = privateAppOperator ? "ADMIN_INSTITUT" : "VISITEUR";
+  const emailForRole =
+    preferredEmail && emailVerified
+      ? preferredEmail
+      : uniqueFallbackEmail(identity.sub, preferredEmail);
 
   let dbUser = await prisma.user.findUnique({
     where: { clerkUserId: previewKey },
@@ -242,20 +311,20 @@ async function resolveCursorIdentityUser(
   });
 
   if (!dbUser) {
-    const emailCandidate =
-      preferredEmail && emailVerified
-        ? preferredEmail
-        : uniqueFallbackEmail(identity.sub, preferredEmail);
-
-    const emailTaken = await prisma.user.findUnique({
-      where: { email: emailCandidate },
-      select: { id: true, clerkUserId: true },
+    const resolved = await resolveOperationalRole({
+      email: emailForRole,
+      emailVerified,
+      metadataRole: null,
     });
 
+    const emailTaken = await prisma.user.findUnique({
+      where: { email: emailForRole },
+      select: { id: true, clerkUserId: true },
+    });
     const createEmail =
       emailTaken && emailTaken.clerkUserId !== previewKey
-        ? uniqueFallbackEmail(identity.sub, preferredEmail || emailCandidate)
-        : emailCandidate;
+        ? uniqueFallbackEmail(identity.sub, preferredEmail || emailForRole)
+        : emailForRole;
 
     try {
       dbUser = await prisma.user.upsert({
@@ -265,8 +334,8 @@ async function resolveCursorIdentityUser(
           clerkUserId: previewKey,
           fullName,
           email: createEmail,
-          role: initialRole,
-          communityId: null,
+          role: resolved.role,
+          communityId: resolved.communityId,
           isActive: true,
         },
         include: { community: { select: { name: true } } },
@@ -278,41 +347,24 @@ async function resolveCursorIdentityUser(
       });
       if (!dbUser) return null;
     }
-  } else {
-    const patch: { fullName?: string; role?: Role } = {};
-    if (fullName && fullName !== dbUser.fullName) patch.fullName = fullName;
-    if (privateAppOperator && dbUser.role === "VISITEUR") {
-      patch.role = "ADMIN_INSTITUT";
-    }
-    if (Object.keys(patch).length > 0) {
-      dbUser = await prisma.user.update({
-        where: { id: dbUser.id },
-        data: patch,
-        include: { community: { select: { name: true } } },
-      });
-    }
   }
 
-  if (!dbUser.isActive) return null;
+  if (!dbUser) return null;
 
-  return {
-    id: dbUser.id,
-    clerkUserId: dbUser.clerkUserId,
-    fullName: dbUser.fullName,
-    email: dbUser.email,
-    role: dbUser.role,
-    communityId: dbUser.communityId,
-    communityName: dbUser.community?.name ?? null,
-    isActive: dbUser.isActive,
-    authProvider: "cursor-preview",
-  };
+  const synced = await syncUserRole(asDbUser(dbUser), {
+    email: preferredEmail && emailVerified ? preferredEmail : dbUser.email,
+    emailVerified: emailVerified || Boolean(dbUser.email.includes("@")),
+    metadataRole: null,
+    fullName,
+  });
+
+  if (!synced.isActive) return null;
+  return toAuthUser(synced, "cursor-preview");
 }
 
 export async function getCurrentUser(
   request?: Request,
 ): Promise<AuthenticatedUser | null> {
-  // Sur l'hôte Cursor : identité Cursor d'abord (évite les comptes Clerk VISITEUR
-  // créés par un clic « Connexion » qui rebondissent hors du dashboard).
   if (isCursorHostedApp()) {
     const cursorUser = await resolveCursorIdentityUser(request);
     if (cursorUser) return cursorUser;

@@ -15,6 +15,7 @@ export default async function CommunityDetailPage({
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
+  if (user.role === "VISITEUR") redirect("/dashboard");
 
   const { id } = await params;
   const prisma = await getPrisma();

@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function CommunitiesPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
+  if (user.role === "VISITEUR") redirect("/dashboard");
 
   return <CommunitiesClient isAdmin={isAdmin(user)} />;
 }

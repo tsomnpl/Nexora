@@ -113,7 +113,9 @@ export function UsersClient() {
             Comptes synchronisés ({users.length})
           </CardTitle>
           <CardDescription>
-            Attribuez le rôle ADMIN_INSTITUT, RESPONSABLE_COMMUNAUTE (avec rattachement obligatoire à une communauté) ou VISITEUR.
+            ADMIN_INSTITUT uniquement pour les emails de{" "}
+            <code className="text-xs">NEXORA_ADMIN_EMAILS</code>. Sinon
+            RESPONSABLE_COMMUNAUTE (communauté obligatoire) ou VISITEUR.
           </CardDescription>
         </CardHeader>
         <div className="overflow-x-auto">
