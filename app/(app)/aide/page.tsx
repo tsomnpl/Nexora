@@ -16,6 +16,7 @@ export default async function AidePage() {
       rodiumConfigured={isRodiumConfigured()}
       defaultName={user.fullName}
       defaultEmail={user.email}
+      signedIn
     />
   );
 }

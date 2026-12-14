@@ -16,7 +16,10 @@ const PUBLIC_PATTERNS = [
   /^\/communautes(\/.*)?$/,
   /^\/institut(\/.*)?$/,
   /^\/proposer(\/.*)?$/,
+  /^\/support\/suivi(\/.*)?$/,
   /^\/api\/public\/.*$/,
+  /^\/api\/support\/tickets$/,
+  /^\/api\/support\/tickets\/guest$/,
   /^\/api\/webhooks\/clerk(\/.*)?$/,
   /^\/api\/health(\/.*)?$/,
 ];

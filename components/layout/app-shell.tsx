@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
@@ -70,6 +70,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/reports": "Rapports institutionnels",
   "/assistant": "Assistant institutionnel",
   "/aide": "Aide & problèmes",
+  "/mes-tickets": "Mes tickets support",
   "/notifications": "Centre de notifications",
   "/users": "Utilisateurs & permissions",
   "/audit": "Journal d'activité",
@@ -98,7 +99,32 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [switchingRole, setSwitchingRole] = useState(false);
-  const unreadCount = initialUnread;
+  const [unreadCount, setUnreadCount] = useState(initialUnread);
+
+  useEffect(() => {
+    setUnreadCount(initialUnread);
+  }, [initialUnread]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function poll() {
+      try {
+        const res = await fetch("/api/notifications");
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (!cancelled && typeof data.unreadCount === "number") {
+          setUnreadCount(data.unreadCount);
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    const id = window.setInterval(poll, 25_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, []);
 
   const isAdmin = effectiveIsAdmin;
   const isResponsable =
@@ -141,6 +167,7 @@ export function AppShell({
             label: "Documents autorisés",
             icon: FileCheck2,
           },
+          { href: "/mes-tickets", label: "Mes tickets", icon: Ticket },
           { href: "/aide", label: "Aide", icon: LifeBuoy },
           {
             href: "/notifications",
@@ -152,7 +179,14 @@ export function AppShell({
         ]
       : [
           { href: "/dashboard", label: "Mon accès", icon: LayoutDashboard },
+          { href: "/mes-tickets", label: "Mes tickets", icon: Ticket },
           { href: "/aide", label: "Aide", icon: LifeBuoy },
+          {
+            href: "/notifications",
+            label: "Notifications",
+            icon: Bell,
+            badge: unreadCount,
+          },
           { href: "/settings", label: "Paramètres", icon: Settings },
         ];
 
@@ -476,7 +510,11 @@ export function AppShell({
       </div>
 
       {/* Bulle d’aide bas-droite — toujours visible une fois connecté */}
-      <SupportHelpFab />
+      <SupportHelpFab
+        signedIn
+        defaultName={user.fullName}
+        defaultEmail={user.email}
+      />
     </div>
   );
 }

@@ -27,10 +27,12 @@ export function SupportChatClient({
   rodiumConfigured,
   defaultName,
   defaultEmail,
+  signedIn,
 }: {
   rodiumConfigured: boolean;
   defaultName?: string;
   defaultEmail?: string;
+  signedIn?: boolean;
 }) {
   const [topics, setTopics] = useState<Array<{ id: string; question: string }>>(
     [],
@@ -230,11 +232,11 @@ export function SupportChatClient({
           <Card className="border-[#D8E0EA] rounded-[8px] border-t-2 border-t-[#00C6D7]">
             <CardHeader>
               <CardTitle className="text-base text-[#082B59]">
-                Autre problème — écrire aux administrateurs
+                Autre problème / Contacter le support
               </CardTitle>
               <CardDescription>
-                Crée un ticket visible dans l’admin. Les admins voient s’il est
-                déjà pris en charge ou résolu.
+                Ticket interne NEXORA — notifications PostgreSQL aux
+                administrateurs, sans e-mail externe.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -242,6 +244,7 @@ export function SupportChatClient({
                 source="aide-page"
                 defaultName={defaultName}
                 defaultEmail={defaultEmail}
+                signedIn={signedIn}
               />
             </CardContent>
           </Card>

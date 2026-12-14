@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { isClerkConfigured, isRodiumConfigured } from "@/lib/auth/config";
 import { getDatabaseMode, getPrisma } from "@/lib/db/prisma";
 import { isAdmin } from "@/lib/permissions/rbac";
+import { notificationScopeWhere } from "@/lib/notifications/service";
 import { AppShell } from "@/components/layout/app-shell";
 
 export default async function AuthenticatedAppLayout({
@@ -19,6 +20,12 @@ export default async function AuthenticatedAppLayout({
   const clerkConfigured = isClerkConfigured();
   const prisma = await getPrisma();
   const admin = isAdmin(user);
+  const notifScope = notificationScopeWhere({
+    id: user.id,
+    role: user.role,
+    communityId: user.communityId,
+    isAdmin: admin,
+  });
 
   const [previewCommunities, unreadNotifications] = await Promise.all([
     !clerkConfigured
@@ -28,25 +35,7 @@ export default async function AuthenticatedAppLayout({
         })
       : Promise.resolve([]),
     prisma.notification.count({
-      where: admin
-        ? {
-            isRead: false,
-            OR: [
-              { targetRole: "ADMIN_INSTITUT" },
-              { userId: user.id },
-              { targetRole: null, userId: null },
-            ],
-          }
-        : {
-            isRead: false,
-            OR: [
-              { userId: user.id },
-              {
-                targetRole: "RESPONSABLE_COMMUNAUTE",
-                communityId: user.communityId ?? "__none__",
-              },
-            ],
-          },
+      where: { ...notifScope, isRead: false },
     }),
   ]);
 

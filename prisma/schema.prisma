@@ -78,15 +78,26 @@ enum NotificationCategory {
 enum SupportTicketStatus {
   OPEN
   CLAIMED
+  IN_PROGRESS
+  WAITING_USER
   RESOLVED
   CLOSED
 }
 
-enum SupportEmailNotifyStatus {
-  PENDING
-  SENT
-  SKIPPED_IN_APP
-  FAILED
+enum SupportTicketCategory {
+  ACCOUNT
+  LOGIN
+  COMMUNITY
+  EVENT
+  REGISTRATION
+  TECHNICAL
+  OTHER
+}
+
+enum SupportTicketPriority {
+  LOW
+  NORMAL
+  HIGH
 }
 
 enum ReportType {
@@ -128,6 +139,10 @@ model User {
   supportTickets    SupportTicket[] @relation("TicketRequester")
   claimedTickets    SupportTicket[] @relation("TicketClaimer")
   ticketMessages    SupportTicketMessage[] @relation("TicketMessageAuthor")
+  ticketAssignmentsFrom SupportTicketAssignmentHistory[] @relation("AssignmentFrom")
+  ticketAssignmentsTo   SupportTicketAssignmentHistory[] @relation("AssignmentTo")
+  ticketAssignmentsBy   SupportTicketAssignmentHistory[] @relation("AssignmentActor")
+  ticketStatusChanges   SupportTicketStatusHistory[] @relation("StatusChangeActor")
   passkeys          PasskeyCredential[] @relation("UserPasskeys")
 
   @@index([role])
@@ -510,47 +525,94 @@ model SystemSetting {
 }
 
 model SupportTicket {
-  id                String                   @id @default(cuid())
-  reference         String                   @unique
-  subject           String
-  body              String
-  status            SupportTicketStatus      @default(OPEN)
-  requesterName     String
-  requesterEmail    String
-  requesterUserId   String?
-  requesterUser     User?                    @relation("TicketRequester", fields: [requesterUserId], references: [id], onDelete: SetNull)
-  claimedById       String?
-  claimedBy         User?                    @relation("TicketClaimer", fields: [claimedById], references: [id], onDelete: SetNull)
-  claimedAt         DateTime?
-  resolvedAt        DateTime?
-  resolutionNote    String?
-  emailNotifyStatus SupportEmailNotifyStatus @default(PENDING)
-  emailNotifyDetail String?
-  source            String                   @default("help-fab")
-  createdAt         DateTime                 @default(now())
-  updatedAt         DateTime                 @updatedAt
+  id              String                @id @default(cuid())
+  reference       String                @unique
+  subject         String
+  body            String
+  category        SupportTicketCategory @default(OTHER)
+  priority        SupportTicketPriority @default(NORMAL)
+  status          SupportTicketStatus   @default(OPEN)
+  requesterName   String
+  requesterEmail  String
+  requesterUserId String?
+  requesterUser   User?                 @relation("TicketRequester", fields: [requesterUserId], references: [id], onDelete: SetNull)
+  claimedById     String?
+  claimedBy       User?                 @relation("TicketClaimer", fields: [claimedById], references: [id], onDelete: SetNull)
+  claimedAt       DateTime?
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+  resolutionNote  String?
+  accessTokenHash String?
+  source          String                @default("help-fab")
+  lastActivityAt  DateTime              @default(now())
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
 
-  messages SupportTicketMessage[]
+  messages            SupportTicketMessage[]
+  assignmentHistory   SupportTicketAssignmentHistory[]
+  statusHistory       SupportTicketStatusHistory[]
 
   @@index([status])
+  @@index([category])
+  @@index([priority])
   @@index([requesterEmail])
+  @@index([requesterUserId])
   @@index([claimedById])
   @@index([createdAt])
+  @@index([lastActivityAt])
+  @@index([accessTokenHash])
 }
 
 model SupportTicketMessage {
+  id             String        @id @default(cuid())
+  ticketId       String
+  ticket         SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorUserId   String?
+  authorUser     User?         @relation("TicketMessageAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorEmail    String
+  body           String
+  isInternal     Boolean       @default(false)
+  attachmentName String?
+  attachmentMime String?
+  attachmentData Bytes?
+  createdAt      DateTime      @default(now())
+
+  @@index([ticketId])
+  @@index([createdAt])
+  @@index([isInternal])
+}
+
+model SupportTicketAssignmentHistory {
   id           String        @id @default(cuid())
   ticketId     String
   ticket       SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
-  authorUserId String?
-  authorUser   User?         @relation("TicketMessageAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
-  authorEmail  String
-  body         String
-  isInternal   Boolean       @default(false)
+  fromAdminId  String?
+  fromAdmin    User?         @relation("AssignmentFrom", fields: [fromAdminId], references: [id], onDelete: SetNull)
+  toAdminId    String?
+  toAdmin      User?         @relation("AssignmentTo", fields: [toAdminId], references: [id], onDelete: SetNull)
+  actorUserId  String?
+  actorUser    User?         @relation("AssignmentActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  note         String?
   createdAt    DateTime      @default(now())
 
   @@index([ticketId])
   @@index([createdAt])
+}
+
+model SupportTicketStatusHistory {
+  id          String              @id @default(cuid())
+  ticketId    String
+  ticket      SupportTicket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  fromStatus  SupportTicketStatus?
+  toStatus    SupportTicketStatus
+  actorUserId String?
+  actorUser   User?               @relation("StatusChangeActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  note        String?
+  createdAt   DateTime            @default(now())
+
+  @@index([ticketId])
+  @@index([createdAt])
+  @@index([toStatus])
 }
 
 model PasskeyCredential {

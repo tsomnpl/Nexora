@@ -17,10 +17,15 @@ type ChatItem = {
 
 type Mode = "faq" | "ticket";
 
-/**
- * Bulle d’aide flottante — FAQ + ticket « autre problème » vers les admins.
- */
-export function SupportHelpFab() {
+export function SupportHelpFab({
+  signedIn,
+  defaultName,
+  defaultEmail,
+}: {
+  signedIn?: boolean;
+  defaultName?: string;
+  defaultEmail?: string;
+} = {}) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<Mode>("faq");
   const [question, setQuestion] = useState("");
@@ -124,13 +129,19 @@ export function SupportHelpFab() {
               }`}
             >
               <Ticket className="h-3 w-3" />
-              Autre problème
+              Autre problème / Contacter le support
             </button>
           </div>
 
           {mode === "ticket" ? (
-            <div className="max-h-80 overflow-y-auto p-3">
-              <SupportTicketForm source="help-fab" compact />
+            <div className="max-h-[22rem] overflow-y-auto p-3">
+              <SupportTicketForm
+                source="help-fab"
+                compact
+                signedIn={signedIn}
+                defaultName={defaultName}
+                defaultEmail={defaultEmail}
+              />
             </div>
           ) : (
             <>
@@ -152,8 +163,8 @@ export function SupportHelpFab() {
 
                 {history.length === 0 ? (
                   <p className="text-xs text-[#64748B] leading-relaxed">
-                    Décrivez votre problème, ou passez sur « Autre problème »
-                    pour écrire aux admins.{" "}
+                    Posez une question, ou ouvrez « Autre problème / Contacter
+                    le support » pour créer un ticket.{" "}
                     <Link href="/aide" className="text-[#164E8A] underline">
                       Page Aide
                     </Link>

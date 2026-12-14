@@ -64,7 +64,7 @@ export default async function AdminHomePage() {
   ]);
 
   const openTickets = await prisma.supportTicket.count({
-    where: { status: { in: ["OPEN", "CLAIMED"] } },
+    where: { status: { in: ["OPEN", "IN_PROGRESS", "WAITING_USER", "CLAIMED"] } },
   });
 
   const tiles = [

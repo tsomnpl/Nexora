@@ -456,10 +456,17 @@ describe("NEXORA — Portail public (cohérence & chronologie)", () => {
   });
 });
 
-describe("NEXORA — Tickets support", () => {
-  it("crée un ticket, refuse le double claim, puis résout", async () => {
-    const { createSupportTicket, claimSupportTicket, resolveSupportTicket } =
-      await import("@/lib/support/tickets");
+describe("NEXORA — Tickets support internes", () => {
+  it("crée un ticket, notifie les admins, claim exclusif, note interne filtrée, résout", async () => {
+    const {
+      createSupportTicket,
+      claimSupportTicket,
+      resolveSupportTicket,
+      addTicketMessage,
+      getTicketForOwner,
+      getTicketByGuestProof,
+      reassignSupportTicket,
+    } = await import("@/lib/support/tickets");
     const prisma = await getPrisma();
 
     const a1 = await prisma.user.upsert({
@@ -471,7 +478,7 @@ describe("NEXORA — Tickets support", () => {
         email: "admin-tickets-1@test.nexora.local",
         role: "ADMIN_INSTITUT",
       },
-      update: { role: "ADMIN_INSTITUT" },
+      update: { role: "ADMIN_INSTITUT", isActive: true },
     });
     const a2 = await prisma.user.upsert({
       where: { email: "admin-tickets-2@test.nexora.local" },
@@ -482,7 +489,18 @@ describe("NEXORA — Tickets support", () => {
         email: "admin-tickets-2@test.nexora.local",
         role: "ADMIN_INSTITUT",
       },
-      update: { role: "ADMIN_INSTITUT" },
+      update: { role: "ADMIN_INSTITUT", isActive: true },
+    });
+    const owner = await prisma.user.upsert({
+      where: { email: "owner-tickets@test.nexora.local" },
+      create: {
+        id: "u_tkt_owner",
+        clerkUserId: "clk_tkt_owner",
+        fullName: "Owner Tickets",
+        email: "owner-tickets@test.nexora.local",
+        role: "VISITEUR",
+      },
+      update: {},
     });
 
     const admin1: AuthenticatedUser = {
@@ -499,29 +517,91 @@ describe("NEXORA — Tickets support", () => {
       clerkUserId: a2.clerkUserId,
       fullName: a2.fullName,
     };
+    const ownerUser: AuthenticatedUser = {
+      ...visitor,
+      id: owner.id,
+      email: owner.email,
+      clerkUserId: owner.clerkUserId,
+      fullName: owner.fullName,
+    };
 
-    const ticket = await createSupportTicket({
+    const beforeNotifs = await prisma.notification.count({
+      where: { category: "SUPPORT_TICKET", userId: a1.id },
+    });
+
+    const { ticket, accessToken } = await createSupportTicket({
       subject: "Problème de validation événement",
       body: "Je n’arrive pas à valider une proposition depuis ce matin.",
-      requesterName: "Test Visiteur",
-      requesterEmail: "visiteur-test@example.com",
+      category: "EVENT",
+      requesterName: "Owner Tickets",
+      requesterEmail: owner.email,
       source: "vitest",
+      user: ownerUser,
     });
 
     expect(ticket.reference).toMatch(/^NEX-\d{8}-[A-F0-9]+$/);
     expect(ticket.status).toBe("OPEN");
+    expect(ticket.category).toBe("EVENT");
+    expect(accessToken).toBeTruthy();
+
+    const afterNotifs = await prisma.notification.count({
+      where: { category: "SUPPORT_TICKET", userId: a1.id },
+    });
+    expect(afterNotifs).toBeGreaterThan(beforeNotifs);
 
     const claimed = await claimSupportTicket(ticket.id, admin1);
-    expect(claimed.status).toBe("CLAIMED");
+    expect(claimed.status).toBe("IN_PROGRESS");
     expect(claimed.claimedById).toBe(admin1.id);
 
     await expect(claimSupportTicket(ticket.id, admin2)).rejects.toThrow(
       /Déjà pris|autre admin/i,
     );
 
+    await reassignSupportTicket(ticket.id, admin1, admin2.id, "Handoff test");
+    const reassigned = await prisma.supportTicket.findUniqueOrThrow({
+      where: { id: ticket.id },
+    });
+    expect(reassigned.claimedById).toBe(admin2.id);
+
+    await addTicketMessage({
+      ticketId: ticket.id,
+      author: admin2,
+      body: "Note interne secrète",
+      isInternal: true,
+    });
+    await addTicketMessage({
+      ticketId: ticket.id,
+      author: admin2,
+      body: "Réponse publique visible",
+      isInternal: false,
+    });
+
+    const forOwner = await getTicketForOwner(ticket.id, ownerUser);
+    expect(forOwner).toBeTruthy();
+    expect(forOwner!.messages.every((m) => !m.isInternal)).toBe(true);
+    expect(
+      forOwner!.messages.some((m) => m.body.includes("Réponse publique")),
+    ).toBe(true);
+    expect(
+      forOwner!.messages.some((m) => m.body.includes("Note interne")),
+    ).toBe(false);
+
+    const guest = await getTicketByGuestProof({
+      reference: ticket.reference,
+      accessToken: accessToken!,
+    });
+    expect(guest).toBeTruthy();
+    expect(guest!.messages.every((m) => !m.isInternal)).toBe(true);
+
+    const badGuest = await getTicketByGuestProof({
+      reference: ticket.reference,
+      accessToken: "wrong-token-value-xxxxxxxxxxxx",
+    });
+    expect(badGuest).toBeNull();
+
     const resolved = await resolveSupportTicket(
       ticket.id,
-      admin1,
+      admin2,
       "Corrigé côté validation.",
     );
     expect(resolved.status).toBe("RESOLVED");

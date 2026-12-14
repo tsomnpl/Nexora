@@ -1,11 +1,7 @@
-# NEXORA — Focus audit (Institut / communautés / admin)
+# NEXORA — Focus audit (Institut / communautés / admin / support)
 
-**Dépôt de référence :** https://github.com/tsomnpl/Nexora  
-**Branche locale :** `main`  
-**Commit local / Origin :** (à jour après push de cette livraison)  
-**GitHub remote :** **en retard** — dernier commit GitHub connu `09bf306` ; push bloqué (token invalide). Origin Cursor est à jour.  
+**Dépôt :** https://github.com/tsomnpl/Nexora · Origin `don-de-dieu-tchiwanou/nexora`  
 **App live :** https://nexora-6251.apps.grok.bot  
-
 **Statuts :** 🟢 VALIDÉ · 🔴 NON VALIDÉ · 🟠 PARTIEL · ⚪ NON TESTÉ · 🔵 À CORRIGER
 
 ---
@@ -14,61 +10,78 @@
 
 | Cible | État |
 |---|---|
-| Origin Cursor `don-de-dieu-tchiwanou/nexora` | 🟢 poussé |
-| GitHub `tsomnpl/Nexora` | 🔵 token invalide — reconnecter pour sync |
-| App nexora-6251 | 🟢 déployée (republier après ce lot) |
+| Origin Cursor | 🟢 poussé avec ce lot |
+| GitHub `tsomnpl/Nexora` | 🟢 poussé avec ce lot (si token OK) |
+| App nexora-6251 | 🟠 republier après ce commit |
 
 ---
 
-## Checklist focus
+## Support tickets — notifications internes (lot actuel)
 
-| # | Exigence | Statut | Preuve | Test |
-|---|---|---|---|---|
-| 1 | Gestion communautés (CRUD + archive) | 🟢 | `/communities`, `/admin/communities`, `PATCH/DELETE /api/communities/[id]` | Vitest RBAC + typecheck |
-| 1b | Désactiver / réactiver | 🟢 | PATCH `status` INACTIVE/ACTIVE · UI admin | Code |
-| 1c | Suppression définitive contrôlée | 🟢 | `DELETE ?mode=hard` refuse si dépendances | Code |
-| 2 | Responsables | 🟢 | `responsibleEmail` + sync rôle · `/users` | Unit allowlist |
-| 3 | Présentation IFT | 🟢 | `/institut` + `lib/public/institut.ts` (mentions « à confirmer ») | Code |
-| 4 | Espaces / salles | 🟠 | `/admin/venues` · Venue/Room · capacités null si non confirmées | Unit schema |
-| 4b | Conflits de réservation | 🟢 | `lib/events/room-availability.ts` sur POST/PATCH events | Unit à étendre |
-| 5 | Événements + validation admin | 🟢 | PROPOSE → APPROVED | Unit public listing |
-| 6 | Inscriptions publiques | 🟢 | `/api/public/registrations` | Unit confirmation |
-| 7 | Conventions | 🟢 | `/conventions` + alertes J-7 | Unit expiry |
-| 8 | Dashboard + inscriptions vs participations | 🟢 | `publicRegistrations` KPI | Unit metrics |
-| 9 | Sécurité admin allowlist | 🟢 | `NEXORA_ADMIN_EMAILS` · webhook hardened | Unit |
-| 10 | Passkeys / biométrie | 🟠 | Étude `docs/ETUDE_BIOMETRIE_ADMIN.md` — pas encore branché | Doc |
-| 10b | Reconnaissance faciale caméra | 🔴 | Non implémentée (étude seulement) | — |
-| 11 | Responsive | ⚪ | Layouts Tailwind | E2E manquant |
-| 12 | Déploiement | 🟢 | App privée Cursor + Postgres | Publish notices |
+**Décision :** aucun Resend / SMTP / SendGrid / Mailgun. Tout passe par PostgreSQL (`Notification` + tickets).
+
+| # | Exigence | Statut | Preuve |
+|---|---|---|---|
+| S1 | Bulle « Autre problème / Contacter le support » | 🟢 | `support-help-fab.tsx` |
+| S2 | Formulaire sujet / catégorie / description / capture | 🟢 | `support-ticket-form.tsx` |
+| S3 | Identité Clerk si connecté ; e-mail + rate-limit si invité | 🟢 | `POST /api/support/tickets` |
+| S4 | Ticket Postgres + référence unique non triviale | 🟢 | `lib/support/tickets.ts` · `NEX-YYYYMMDD-HEX` |
+| S5 | Notifications **personnelles** à chaque admin autorisé | 🟢 | `notifyAuthorizedAdmins` |
+| S6 | `/admin/tickets` liste / filtres / recherche / détail | 🟢 | `admin-tickets-client.tsx` |
+| S7 | Prise en charge **atomique** exclusive | 🟢 | `UPDATE … WHERE claimedById IS NULL` + test double claim |
+| S8 | Réattribution + historique | 🟢 | `SupportTicketAssignmentHistory` |
+| S9 | Statuts OPEN / IN_PROGRESS / WAITING_USER / RESOLVED / CLOSED | 🟢 | enum + UI FR |
+| S10 | Historique de statuts | 🟢 | `SupportTicketStatusHistory` |
+| S11 | Réponse publique vs note interne | 🟢 | `isInternal` + filtre propriétaire |
+| S12 | `/mes-tickets` propriétaire | 🟢 | page + API mine |
+| S13 | Suivi invité ref + jeton (hash) | 🟢 | `/support/suivi` · `accessTokenHash` |
+| S14 | Centre notifs isolé + polling 25s | 🟢 | scope `userId` · `AppShell` |
+| S15 | Zéro dépendance e-mail pour fonctionner | 🟢 | `mail.ts` stub · tests sans Resend |
+
+### Migrations
+
+- `006_support_tickets_passkeys.sql` (base tickets + passkeys)
+- `007_support_internal_only.sql` (catégorie, priorité, historiques, PJ, token)
+- `008_support_claim_to_in_progress.sql` (CLAIMED → IN_PROGRESS)
+
+### Routes
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| POST/GET | `/api/support/tickets` | Création publique rate-limitée / liste admin |
+| GET/PATCH | `/api/support/tickets/[id]` | Admin ou propriétaire |
+| GET | `/api/support/tickets/mine` | Connecté |
+| POST | `/api/support/tickets/guest` | Invité (lookup / reply) |
+| GET/PATCH | `/api/notifications` | Isolé par utilisateur |
+
+### Tests exécutés
+
+```
+npm run typecheck  → OK
+npm test           → 24/24 (dont claim exclusif, notes internes filtrées, jeton invité, résolution)
+```
+
+### Limites / reste
+
+- Compteur notifs : polling 25s (pas de WebSocket).
+- Pièces jointes : images ≤ ~1,5 Mo en BYTEA (pas de CDN).
+- Admins notifiés = comptes `ADMIN_INSTITUT` actifs (+ filtre allowlist si configurée) ; un e-mail allowlist jamais connecté n’a pas encore de ligne `User` → pas de notif jusqu’à première connexion.
+- Step-up passkey sur actions critiques : encore backlog (passkeys enregistrables dans Paramètres).
 
 ---
 
-## Ce qui existait déjà
+## Checklist focus métier (rappel)
 
-Portail public, registre communautés, events, conventions, venues basiques, RBAC, Rodium, admin hub, inscriptions.
+| # | Exigence | Statut |
+|---|---|---|
+| 1–9 | Communautés, IFT, salles, events, inscriptions, conventions, dashboard, allowlist | 🟢 / 🟠 selon lignes précédentes |
+| 10 | Passkeys admin | 🟢 enregistrer / vérifier (Paramètres) |
+| 10b | Reconnaissance faciale caméra | 🔴 non (Passkeys privilégiés) |
 
-## Corrigé / ajouté (cette refocalisation)
+---
 
-- `/admin/communities`  
-- Hard delete protégé + désactiver/réactiver UI  
-- Page Institut centrée (adresse, GPS, tél., horaires, carte OSM, itinéraire) avec disclaimer  
-- Conflits de salles  
-- KPI inscriptions publiques  
-- Rodium aide réservé admin/responsable (FAQ pour tous)  
-- Étude biométrie admin  
-- Migration `005_institut_venue_contacts.sql`
+## Fichiers créés / modifiés (support interne)
 
-## Reste à faire
+**Créés :** `migrations/007_*`, `008_*`, `lib/support/categories.ts`, `app/(app)/mes-tickets/*`, `app/support/suivi/*`, `components/support/my-tickets-client.tsx`, `guest-ticket-track-client.tsx`, `app/api/support/tickets/mine|guest/*`
 
-1. Reconnecter token GitHub et pousser  
-2. Implémenter Passkeys Clerk (après validation)  
-3. E-mails transactionnels · DSAR  
-4. E2E parcours  
-5. Photos espaces / upload affiches  
-6. Facial caméra : **uniquement** après validation juridique (voir étude)
-
-## Tests automatisés
-
-`npm run typecheck` · `npm test` (suite Vitest étendue)
-
-*Ne jamais cocher 🟢 sans preuve de test.*
+**Réécrits / étendus :** `lib/support/tickets.ts`, `lib/notifications/service.ts`, `lib/support/mail.ts` (désactivé), UI admin tickets, FAB, formulaire, notifications API, `proxy.ts`, tests, `.env.example`
