@@ -16,6 +16,7 @@ import {
   FileCheck2,
   ChevronLeft,
   ChevronRight,
+  Lock,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -153,13 +154,54 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
   }
 
   async function handleArchive(id: string, name: string) {
-    if (!confirm(`Archiver la communauté « ${name} » ? Elle ne sera plus visible publiquement.`)) {
+    if (
+      !confirm(
+        `Archiver la communauté « ${name} » ? Elle ne sera plus visible publiquement. L’historique reste consultable par les administrateurs.`,
+      )
+    ) {
       return;
     }
     const res = await fetch(`/api/communities/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      await loadCommunities();
+    if (res.ok) await loadCommunities();
+  }
+
+  async function handleDeactivate(id: string, name: string) {
+    if (!confirm(`Désactiver « ${name} » ? Statut INACTIVE (réversible).`)) return;
+    const res = await fetch(`/api/communities/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "INACTIVE" }),
+    });
+    if (res.ok) await loadCommunities();
+  }
+
+  async function handleReactivate(id: string, name: string) {
+    if (!confirm(`Réactiver « ${name} » ?`)) return;
+    const res = await fetch(`/api/communities/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "ACTIVE" }),
+    });
+    if (res.ok) await loadCommunities();
+  }
+
+  async function handleHardDelete(id: string, name: string) {
+    if (
+      !confirm(
+        `Suppression DÉFINITIVE de « ${name} » ? Uniquement si aucun événement, convention, document ou compte lié. Sinon archivez.`,
+      )
+    ) {
+      return;
     }
+    const res = await fetch(`/api/communities/${id}?mode=hard`, {
+      method: "DELETE",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      alert(data.error ?? "Suppression impossible.");
+      return;
+    }
+    await loadCommunities();
   }
 
   return (
@@ -495,17 +537,61 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
                         <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
                       </Button>
                     </Link>
-                    {isAdmin && comm.status !== "ARCHIVED" && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleArchive(comm.id, comm.name)}
-                        title="Archiver cette communauté"
-                        className="text-slate-400 hover:text-red-600"
-                      >
-                        <Archive className="h-4 w-4" />
-                      </Button>
-                    )}
+                    {isAdmin ? (
+                      <div className="flex items-center gap-0.5">
+                        {comm.status === "ACTIVE" ? (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() =>
+                              handleDeactivate(comm.id, comm.name)
+                            }
+                            title="Désactiver"
+                            className="text-slate-400 hover:text-amber-700"
+                          >
+                            <Lock className="h-4 w-4" />
+                          </Button>
+                        ) : null}
+                        {comm.status === "INACTIVE" ||
+                        comm.status === "ARCHIVED" ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              handleReactivate(comm.id, comm.name)
+                            }
+                            title="Réactiver"
+                            className="text-xs text-[#082B59]"
+                          >
+                            Réactiver
+                          </Button>
+                        ) : null}
+                        {comm.status !== "ARCHIVED" ? (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() =>
+                              handleArchive(comm.id, comm.name)
+                            }
+                            title="Archiver"
+                            className="text-slate-400 hover:text-red-600"
+                          >
+                            <Archive className="h-4 w-4" />
+                          </Button>
+                        ) : null}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            handleHardDelete(comm.id, comm.name)
+                          }
+                          title="Supprimer définitivement (si aucune dépendance)"
+                          className="text-xs text-red-700"
+                        >
+                          Suppr.
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               </CardContent>

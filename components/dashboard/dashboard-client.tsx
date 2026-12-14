@@ -219,6 +219,12 @@ export function DashboardClient({
                   {k.uniqueTrackedParticipants}
                 </span>
               </p>
+              <p className="mt-1 text-xs text-slate-600">
+                Inscriptions publiques :{" "}
+                <span className="font-semibold text-[#082B59] tabular-nums">
+                  {k.publicRegistrations ?? 0}
+                </span>
+              </p>
             </CardContent>
           </Card>
 

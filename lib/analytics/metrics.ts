@@ -20,6 +20,7 @@ export interface DashboardMetrics {
     proposedEvents: number;
     cumulativeParticipants: number;
     uniqueTrackedParticipants: number;
+    publicRegistrations: number;
     activeConventions: number;
     expiringConventions: number;
     expiredConventions: number;
@@ -28,6 +29,7 @@ export interface DashboardMetrics {
   methodology: {
     cumulativeParticipants: string;
     uniqueParticipants: string;
+    publicRegistrations: string;
   };
   charts: {
     monthlyEvents: { month: string; events: number; completed: number }[];
@@ -125,8 +127,14 @@ export async function getDashboardMetrics(params: {
       ? {}
       : { communityId: "__none__" };
 
-  const [communities, events, conventions, reportsCount, participantRefs] =
-    await Promise.all([
+  const [
+    communities,
+    events,
+    conventions,
+    reportsCount,
+    participantRefs,
+    publicRegistrations,
+  ] = await Promise.all([
       prisma.community.findMany({
         where: communityWhere,
         select: { id: true, name: true, status: true, domain: true },
@@ -162,6 +170,12 @@ export async function getDashboardMetrics(params: {
           event: eventWhere,
         },
         select: { participantReference: true },
+      }),
+      prisma.eventRegistration.count({
+        where: {
+          status: { in: ["CONFIRMED", "ATTENDED", "WAITLIST"] },
+          event: eventWhere,
+        },
       }),
     ]);
 
@@ -326,6 +340,7 @@ export async function getDashboardMetrics(params: {
       proposedEvents: proposedEvents.length,
       cumulativeParticipants,
       uniqueTrackedParticipants,
+      publicRegistrations,
       activeConventions,
       expiringConventions,
       expiredConventions,
@@ -336,6 +351,8 @@ export async function getDashboardMetrics(params: {
         "Somme des participations déclarées sur tous les événements au statut COMPLETED sur la période (un même bénéficiaire présent à plusieurs activités est compté à chaque participation).",
       uniqueParticipants:
         "Participants distincts mesurés à partir des références anonymisées (participantReference) ou des effectifs uniques déclarés par événement, sans double comptage.",
+      publicRegistrations:
+        "Inscriptions publiques (EventRegistration) CONFIRMÉES / PRÉSENTES / LISTE D’ATTENTE — distinctes des participations déclarées sur événements terminés.",
     },
     charts: {
       monthlyEvents,

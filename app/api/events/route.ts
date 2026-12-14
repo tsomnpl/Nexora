@@ -123,6 +123,13 @@ export async function POST(request: Request) {
       throw new AuthorizationError(404, "NOT_FOUND", "Communauté organisatrice introuvable.");
     }
 
+    const { assertRoomAvailable } = await import("@/lib/events/room-availability");
+    await assertRoomAvailable(prisma, {
+      roomId: body.roomId,
+      startDate,
+      endDate,
+    });
+
     let slug = slugify(body.title);
     const existingSlug = await prisma.event.findUnique({ where: { slug } });
     if (existingSlug) {

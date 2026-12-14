@@ -211,6 +211,31 @@ export async function PATCH(
       ...(shouldPublish ? { publishedAt: new Date() } : {}),
     };
 
+    const nextRoomId =
+      parsed.roomId !== undefined ? parsed.roomId : existing.roomId;
+    const nextStart =
+      parsed.startDate !== undefined
+        ? new Date(parsed.startDate)
+        : existing.startDate;
+    const nextEnd =
+      parsed.endDate !== undefined ? new Date(parsed.endDate) : existing.endDate;
+    const nextStatusForRoom = parsed.status ?? existing.status;
+    if (
+      nextRoomId &&
+      nextStatusForRoom !== "CANCELLED" &&
+      nextStatusForRoom !== "REJECTED"
+    ) {
+      const { assertRoomAvailable } = await import(
+        "@/lib/events/room-availability"
+      );
+      await assertRoomAvailable(prisma, {
+        roomId: nextRoomId,
+        startDate: nextStart,
+        endDate: nextEnd,
+        excludeEventId: id,
+      });
+    }
+
     const updated = await prisma.event.update({
       where: { id },
       data: updateData,

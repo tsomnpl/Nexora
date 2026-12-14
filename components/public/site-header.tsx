@@ -11,7 +11,7 @@ const LINKS = [
   { href: "/", label: "Accueil" },
   { href: "/evenements", label: "Événements" },
   { href: "/communautes", label: "Communautés" },
-  { href: "/institut", label: "L'Institut français" },
+  { href: "/institut", label: "L'Institut & lieux" },
   { href: "/proposer", label: "Proposer une activité" },
 ];
 

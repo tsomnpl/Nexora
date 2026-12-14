@@ -236,11 +236,62 @@ export async function DELETE(
       throw new AuthorizationError(
         403,
         "FORBIDDEN",
-        "Seul un administrateur peut archiver une communauté.",
+        "Seul un administrateur peut archiver ou supprimer une communauté.",
       );
     }
 
     const prisma = await getPrisma();
+    const url = new URL(request.url);
+    const mode = url.searchParams.get("mode") ?? "archive";
+
+    if (mode === "hard") {
+      const existing = await prisma.community.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          name: true,
+          _count: {
+            select: {
+              events: true,
+              conventions: true,
+              documents: true,
+              members: true,
+              users: true,
+            },
+          },
+        },
+      });
+      if (!existing) {
+        throw new AuthorizationError(404, "NOT_FOUND", "Communauté introuvable.");
+      }
+
+      const deps =
+        existing._count.events +
+        existing._count.conventions +
+        existing._count.documents +
+        existing._count.users;
+      if (deps > 0) {
+        throw new AuthorizationError(
+          409,
+          "HAS_DEPENDENCIES",
+          `Suppression définitive refusée : ${existing._count.events} événement(s), ${existing._count.conventions} convention(s), ${existing._count.documents} document(s), ${existing._count.users} compte(s) lié(s). Archivez la communauté à la place.`,
+        );
+      }
+
+      await prisma.communityMember.deleteMany({ where: { communityId: id } });
+      await prisma.community.delete({ where: { id } });
+
+      await recordAuditLog({
+        user,
+        action: "COMMUNITY_DELETED",
+        entityType: "Community",
+        entityId: id,
+        metadata: { name: existing.name, mode: "hard" },
+      });
+
+      return NextResponse.json({ deleted: true, id });
+    }
+
     const archived = await prisma.community.update({
       where: { id },
       data: { status: "ARCHIVED", isPublic: false },

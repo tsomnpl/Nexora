@@ -43,6 +43,7 @@ import {
 import { isPubliclyListedEvent } from "@/lib/events/constants";
 import { makeConfirmationCode } from "@/lib/events/registrations";
 import { resolveClerkWebhookRole } from "@/lib/auth/webhook-roles";
+import { canUseSupportRodium } from "@/lib/ai/support";
 
 const adminUser: AuthenticatedUser = {
   id: "u_admin",
@@ -232,6 +233,19 @@ describe("NEXORA — Allowlist emails admin (NEXORA_ADMIN_EMAILS)", () => {
         matchedCommunityId: null,
       }).role,
     ).toBe("ADMIN_INSTITUT");
+  });
+
+  it("réserve Rodium de l’aide aux admin/responsable", () => {
+    process.env.NEXORA_ADMIN_EMAILS = "admin@test.local";
+    expect(canUseSupportRodium(adminUser)).toBe(true);
+    expect(
+      canUseSupportRodium({
+        ...adminUser,
+        id: "u_v",
+        role: "VISITEUR",
+        email: "vis@test.local",
+      }),
+    ).toBe(false);
   });
 });
 

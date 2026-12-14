@@ -107,8 +107,13 @@ export function matchSupportFaq(question: string, limit = 3): SupportFaqHit[] {
 }
 
 export function canUseSupportHelp(user: AuthenticatedUser): boolean {
-  // Tout utilisateur authentifié peut ouvrir l’aide (bulle + page /aide).
+  // FAQ locale : tout utilisateur authentifié actif.
   return Boolean(user?.id) && user.isActive;
+}
+
+/** Appels Rodium (coût) réservés admin / responsable — pas aux visiteurs. */
+export function canUseSupportRodium(user: AuthenticatedUser): boolean {
+  return isAdmin(user) || isResponsable(user);
 }
 
 export async function runSupportHelpChat(params: {
@@ -133,8 +138,10 @@ export async function runSupportHelpChat(params: {
   const faqHits = matchSupportFaq(params.question);
   const bestFaq = faqHits[0];
 
+  const allowRodium = canUseSupportRodium(params.user);
+
   // Réponse FAQ immédiate si correspondance forte (pas besoin d’IA).
-  if (bestFaq && bestFaq.score >= 4 && !isRodiumConfigured()) {
+  if (bestFaq && bestFaq.score >= 4) {
     return {
       ok: true,
       content: `**${bestFaq.question}**\n\n${bestFaq.answer}`,
@@ -145,23 +152,30 @@ export async function runSupportHelpChat(params: {
     };
   }
 
-  if (!isRodiumConfigured()) {
+  if (!allowRodium || !isRodiumConfigured()) {
     if (bestFaq) {
       return {
         ok: true,
-        content: `**${bestFaq.question}**\n\n${bestFaq.answer}\n\n_Rodium.AI n’est pas configuré : réponse FAQ locale._`,
+        content: `**${bestFaq.question}**\n\n${bestFaq.answer}`,
         model: "faq-locale",
         requestId: null,
         source: "faq",
         faqHits,
       };
     }
+    if (!allowRodium) {
+      throw new AuthorizationError(
+        403,
+        "FORBIDDEN",
+        "Aucune fiche d’aide trouvée. Reformulez, ou contactez un administrateur pour une assistance avancée.",
+      );
+    }
     return {
       ok: false,
       status: 503,
       code: "NOT_CONFIGURED",
       message:
-        "Aucune fiche d’aide trouvée et RODIUM_API_KEY n’est pas configurée. Reformulez ou configurez Rodium.",
+        "Aucune fiche d’aide trouvée et l’assistant enrichi n’est pas configuré. Reformulez votre question.",
       requestId: null,
       source: "faq",
       faqHits,

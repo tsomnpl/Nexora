@@ -64,7 +64,7 @@ export default async function AdminHomePage() {
   ]);
 
   const tiles = [
-    { label: "Communautés", value: communities, href: "/communities" },
+    { label: "Communautés", value: communities, href: "/admin/communities" },
     { label: "En attente", value: pending, href: "/admin/events?status=PROPOSE" },
     { label: "Publiés", value: published, href: "/admin/events?status=APPROVED" },
     { label: "En cours", value: ongoing, href: "/admin/events" },
