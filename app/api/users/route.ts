@@ -1,0 +1,92 @@
+import { NextResponse } from "next/server";
+import { getPrisma } from "@/lib/db/prisma";
+import {
+  requireAuth,
+  canManageUsers,
+  AuthorizationError,
+  handleApiError,
+} from "@/lib/permissions/rbac";
+import { assertSameOriginWrite } from "@/lib/security/csrf";
+import { updateUserRoleSchema } from "@/lib/validations/schemas";
+import { recordAuditLog } from "@/lib/audit/logger";
+
+export async function GET(request: Request) {
+  try {
+    const user = await requireAuth(request);
+    if (!canManageUsers(user)) {
+      throw new AuthorizationError(
+        403,
+        "FORBIDDEN",
+        "La gestion des utilisateurs est réservée aux administrateurs de l'Institut.",
+      );
+    }
+
+    const prisma = await getPrisma();
+    const [users, communities] = await Promise.all([
+      prisma.user.findMany({
+        include: { community: { select: { id: true, name: true } } },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.community.findMany({
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      }),
+    ]);
+
+    return NextResponse.json({ users, communities });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    assertSameOriginWrite(request);
+    const user = await requireAuth(request);
+    if (!canManageUsers(user)) {
+      throw new AuthorizationError(
+        403,
+        "FORBIDDEN",
+        "Seul un administrateur peut modifier les rôles et affectations utilisateurs.",
+      );
+    }
+
+    const raw = (await request.json()) as { userId?: string };
+    if (!raw.userId) {
+      throw new AuthorizationError(400, "MISSING_USER_ID", "Identifiant utilisateur requis.");
+    }
+
+    const parsed = updateUserRoleSchema.parse(raw);
+    const prisma = await getPrisma();
+
+    const updated = await prisma.user.update({
+      where: { id: raw.userId },
+      data: {
+        role: parsed.role,
+        communityId:
+          parsed.role === "RESPONSABLE_COMMUNAUTE"
+            ? (parsed.communityId ?? null)
+            : null,
+        ...(parsed.isActive !== undefined ? { isActive: parsed.isActive } : {}),
+      },
+      include: { community: { select: { id: true, name: true } } },
+    });
+
+    await recordAuditLog({
+      user,
+      action: "USER_ROLE_UPDATED",
+      entityType: "User",
+      entityId: updated.id,
+      metadata: {
+        targetEmail: updated.email,
+        newRole: updated.role,
+        communityId: updated.communityId,
+        isActive: updated.isActive,
+      },
+    });
+
+    return NextResponse.json({ user: updated });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}

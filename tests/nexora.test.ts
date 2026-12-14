@@ -1,0 +1,253 @@
+import { describe, it, expect } from "vitest";
+import type { AuthenticatedUser } from "@/lib/auth/session";
+import {
+  canViewCommunity,
+  canManageCommunity,
+  canCreateEventForCommunity,
+  canValidateEvent,
+  canViewConvention,
+  canManageConvention,
+  canDownloadDocument,
+  canUseAIFeature,
+  canViewAuditLogs,
+  canManageUsers,
+} from "@/lib/permissions/rbac";
+import { computeConventionExpiry } from "@/lib/conventions/alerts";
+import { assertSameOriginWrite } from "@/lib/security/csrf";
+import { callRodiumChat } from "@/lib/ai/rodium";
+import { buildCsvDocument } from "@/lib/exports/csv";
+import { generateInstitutionalReportPdf } from "@/lib/exports/pdf";
+import { getPrisma } from "@/lib/db/prisma";
+import { computeSmartAlerts, getDashboardMetrics } from "@/lib/analytics/metrics";
+import {
+  createSignedDownloadToken,
+  verifySignedDownloadToken,
+} from "@/lib/security/signed-url";
+
+const adminUser: AuthenticatedUser = {
+  id: "u_admin",
+  clerkUserId: "clk_admin",
+  fullName: "Admin Institut",
+  email: "admin@test.local",
+  role: "ADMIN_INSTITUT",
+  communityId: null,
+  communityName: null,
+  isActive: true,
+  authProvider: "clerk",
+};
+
+const respA: AuthenticatedUser = {
+  id: "u_resp_a",
+  clerkUserId: "clk_resp_a",
+  fullName: "Responsable A",
+  email: "resp-a@test.local",
+  role: "RESPONSABLE_COMMUNAUTE",
+  communityId: "comm_pylome_demo",
+  communityName: "PyLomé Lab",
+  isActive: true,
+  authProvider: "clerk",
+};
+
+const visitor: AuthenticatedUser = {
+  id: "u_vis",
+  clerkUserId: "clk_vis",
+  fullName: "Visiteur Public",
+  email: "vis@test.local",
+  role: "VISITEUR",
+  communityId: null,
+  communityName: null,
+  isActive: true,
+  authProvider: "clerk",
+};
+
+describe("NEXORA — Couche centrale de permissions RBAC", () => {
+  it("empêche un responsable d'accéder ou modifier une autre communauté (anti-IDOR)", () => {
+    expect(canViewCommunity(respA, { id: "comm_pylome_demo", isPublic: false })).toBe(true);
+    expect(canViewCommunity(respA, { id: "comm_cloud_demo", isPublic: true })).toBe(false);
+    expect(canManageCommunity(respA, "comm_pylome_demo")).toBe(true);
+    expect(canManageCommunity(respA, "comm_cloud_demo")).toBe(false);
+    expect(canCreateEventForCommunity(respA, "comm_pylome_demo")).toBe(true);
+    expect(canCreateEventForCommunity(respA, "comm_cloud_demo")).toBe(false);
+  });
+
+  it("cloisonne strictement les conventions et documents confidentiels", () => {
+    // Admin voit tout
+    expect(
+      canViewConvention(adminUser, {
+        communityId: "comm_cloud_demo",
+        isSharedWithCommunity: false,
+      }),
+    ).toBe(true);
+    expect(canManageConvention(adminUser)).toBe(true);
+
+    // Responsable voit uniquement sa communauté ET uniquement si partagé
+    expect(
+      canViewConvention(respA, {
+        communityId: "comm_pylome_demo",
+        isSharedWithCommunity: true,
+      }),
+    ).toBe(true);
+    expect(
+      canViewConvention(respA, {
+        communityId: "comm_pylome_demo",
+        isSharedWithCommunity: false,
+      }),
+    ).toBe(false);
+    expect(
+      canViewConvention(respA, {
+        communityId: "comm_cloud_demo",
+        isSharedWithCommunity: true,
+      }),
+    ).toBe(false);
+
+    // Visiteur jamais
+    expect(
+      canViewConvention(visitor, {
+        communityId: "comm_pylome_demo",
+        isSharedWithCommunity: true,
+      }),
+    ).toBe(false);
+    expect(
+      canDownloadDocument(visitor, {
+        communityId: "comm_pylome_demo",
+        isSharedWithCommunity: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("réserve la validation d'événements, les journaux et les utilisateurs à ADMIN_INSTITUT", () => {
+    expect(canValidateEvent(adminUser)).toBe(true);
+    expect(canValidateEvent(respA)).toBe(false);
+    expect(canViewAuditLogs(adminUser)).toBe(true);
+    expect(canViewAuditLogs(respA)).toBe(false);
+    expect(canManageUsers(adminUser)).toBe(true);
+    expect(canManageUsers(respA)).toBe(false);
+  });
+
+  it("contrôle finement les accès IA Rodium par rôle et communauté", () => {
+    expect(canUseAIFeature(adminUser, "CHAT_ASSISTANT")).toBe(true);
+    expect(canUseAIFeature(respA, "CHAT_ASSISTANT")).toBe(false);
+    expect(canUseAIFeature(respA, "EVENT_REPORT", "comm_pylome_demo")).toBe(true);
+    expect(canUseAIFeature(respA, "EVENT_REPORT", "comm_cloud_demo")).toBe(false);
+    expect(canUseAIFeature(visitor, "EVENT_REPORT", "comm_pylome_demo")).toBe(false);
+  });
+});
+
+describe("NEXORA — Alertes déterministes d'échéance de conventions", () => {
+  const refNow = new Date("2026-12-14T10:00:00Z");
+
+  it("détecte les paliers 90j, 60j, 30j et expirées", () => {
+    expect(computeConventionExpiry("2026-12-01T00:00:00Z", "ACTIVE", refNow).alertLevel).toBe("EXPIRED");
+    expect(computeConventionExpiry("2027-01-05T00:00:00Z", "ACTIVE", refNow).alertLevel).toBe("URGENT_30");
+    expect(computeConventionExpiry("2027-02-01T00:00:00Z", "ACTIVE", refNow).alertLevel).toBe("WARNING_60");
+    expect(computeConventionExpiry("2027-03-01T00:00:00Z", "ACTIVE", refNow).alertLevel).toBe("NOTICE_90");
+    expect(computeConventionExpiry("2027-09-01T00:00:00Z", "ACTIVE", refNow).alertLevel).toBe("OK");
+  });
+});
+
+describe("NEXORA — Sécurité CSRF Sec-Fetch-Site", () => {
+  it("bloque les requêtes d'écriture cross-site et autorise same-origin/none", () => {
+    const crossSiteReq = new Request("http://localhost/api/events", {
+      method: "POST",
+      headers: { "sec-fetch-site": "cross-site" },
+    });
+    expect(() => assertSameOriginWrite(crossSiteReq)).toThrow();
+
+    const sameOriginReq = new Request("http://localhost/api/events", {
+      method: "POST",
+      headers: { "sec-fetch-site": "same-origin" },
+    });
+    expect(() => assertSameOriginWrite(sameOriginReq)).not.toThrow();
+  });
+});
+
+describe("NEXORA — Rodium.AI gestion honnête hors configuration", () => {
+  it("ne simule jamais de fausse réponse IA lorsque RODIUM_API_KEY est absente", async () => {
+    const prev = process.env.RODIUM_API_KEY;
+    const prevAlt = process.env.RODIUMAI_API_KEY;
+    delete process.env.RODIUM_API_KEY;
+    delete process.env.RODIUMAI_API_KEY;
+    try {
+      const res = await callRodiumChat({
+        messages: [{ role: "user", content: "Bonjour" }],
+      });
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.code).toBe("NOT_CONFIGURED");
+        expect(res.status).toBe(503);
+      }
+    } finally {
+      if (prev) process.env.RODIUM_API_KEY = prev;
+      if (prevAlt) process.env.RODIUMAI_API_KEY = prevAlt;
+    }
+  });
+});
+
+describe("NEXORA — Exports PDF et CSV sécurisés", () => {
+  it("protège les cellules CSV contre l'injection de formules et inclut le BOM UTF-8", () => {
+    const csv = buildCsvDocument(["Nom", "Score"], [["=SUM(A1:A2)", 42]]);
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain("'=SUM(A1:A2)");
+  });
+
+  it("génère un document PDF institutionnel valide", () => {
+    const bytes = generateInstitutionalReportPdf({
+      title: "Rapport Test NEXORA",
+      type: "QUARTERLY",
+      periodStart: "2026-07-01",
+      periodEnd: "2026-12-14",
+      generatedAt: "2026-12-14 10:00",
+      executiveSummary: "Synthèse de test générée depuis les données réelles.",
+      contentMarkdown: "## Observations\nDynamique positive observée.",
+      metricsSnapshot: {
+        totalCommunities: 6,
+        activeCommunities: 5,
+        totalEvents: 13,
+        completedEvents: 9,
+        cumulativeParticipants: 489,
+        activeConventions: 4,
+      },
+    });
+    const header = Buffer.from(bytes.slice(0, 5)).toString("ascii");
+    expect(header).toBe("%PDF-");
+    expect(bytes.byteLength).toBeGreaterThan(1000);
+  });
+});
+
+describe("NEXORA — Intégration PostgreSQL / Prisma + Signatures + Analytics", () => {
+  it("calcule les métriques réelles et alertes déterministes depuis PostgreSQL", async () => {
+    const prisma = await getPrisma();
+    const communitiesCount = await prisma.community.count();
+    expect(communitiesCount).toBeGreaterThanOrEqual(6);
+
+    const adminMetrics = await getDashboardMetrics({
+      user: adminUser,
+      periodDays: 365,
+    });
+    expect(adminMetrics.kpis.totalCommunities).toBe(communitiesCount);
+    expect(adminMetrics.kpis.completedEvents).toBeGreaterThan(0);
+    expect(adminMetrics.kpis.cumulativeParticipants).toBeGreaterThan(0);
+
+    // Un responsable ne voit que les métriques de sa communauté
+    const respMetrics = await getDashboardMetrics({
+      user: respA,
+      periodDays: 365,
+    });
+    expect(respMetrics.kpis.totalCommunities).toBe(1);
+
+    const alerts = await computeSmartAlerts(adminUser);
+    expect(alerts.some((a) => a.category === "CONVENTION_EXPIRY")).toBe(true);
+    expect(alerts.some((a) => a.category === "MISSING_REPORT")).toBe(true);
+  });
+
+  it("valide les jetons signés HMAC à durée limitée pour le téléchargement privé", async () => {
+    const { token, exp } = await createSignedDownloadToken("doc_conv_pylome", "u_admin", 300);
+    const valid = await verifySignedDownloadToken("doc_conv_pylome", "u_admin", exp, token);
+    const wrongUser = await verifySignedDownloadToken("doc_conv_pylome", "u_resp_a", exp, token);
+    const expired = await verifySignedDownloadToken("doc_conv_pylome", "u_admin", 1000, token);
+
+    expect(valid).toBe(true);
+    expect(wrongUser).toBe(false);
+    expect(expired).toBe(false);
+  });
+});

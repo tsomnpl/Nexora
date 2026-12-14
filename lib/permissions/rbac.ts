@@ -1,0 +1,194 @@
+import { NextResponse } from "next/server";
+import type { Role } from "@/generated/prisma/client";
+import { getCurrentUser, type AuthenticatedUser } from "@/lib/auth/session";
+
+export class AuthorizationError extends Error {
+  status: number;
+  code: string;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export async function requireAuth(
+  request?: Request,
+): Promise<AuthenticatedUser> {
+  const user = await getCurrentUser(request);
+  if (!user) {
+    throw new AuthorizationError(
+      401,
+      "UNAUTHENTICATED",
+      "Authentification requise pour accéder à cette ressource.",
+    );
+  }
+  return user;
+}
+
+export function requireRole(
+  user: AuthenticatedUser,
+  allowedRoles: Role[],
+): void {
+  if (!allowedRoles.includes(user.role)) {
+    throw new AuthorizationError(
+      403,
+      "FORBIDDEN",
+      "Vous ne disposez pas des autorisations nécessaires pour effectuer cette opération.",
+    );
+  }
+}
+
+export function isAdmin(user: AuthenticatedUser): boolean {
+  return user.role === "ADMIN_INSTITUT";
+}
+
+export function isResponsable(user: AuthenticatedUser): boolean {
+  return user.role === "RESPONSABLE_COMMUNAUTE";
+}
+
+export function canViewCommunity(
+  user: AuthenticatedUser,
+  community: { id: string; isPublic: boolean },
+): boolean {
+  if (isAdmin(user)) return true;
+  if (isResponsable(user)) {
+    return user.communityId === community.id;
+  }
+  return community.isPublic;
+}
+
+export function canManageCommunity(
+  user: AuthenticatedUser,
+  communityId: string,
+): boolean {
+  if (isAdmin(user)) return true;
+  if (isResponsable(user)) {
+    return user.communityId === communityId;
+  }
+  return false;
+}
+
+export function canCreateCommunity(user: AuthenticatedUser): boolean {
+  return isAdmin(user);
+}
+
+export function canArchiveCommunity(user: AuthenticatedUser): boolean {
+  return isAdmin(user);
+}
+
+export function canCreateEventForCommunity(
+  user: AuthenticatedUser,
+  communityId: string,
+): boolean {
+  if (isAdmin(user)) return true;
+  if (isResponsable(user)) {
+    return user.communityId === communityId;
+  }
+  return false;
+}
+
+export function canManageEvent(
+  user: AuthenticatedUser,
+  event: { communityId: string },
+): boolean {
+  if (isAdmin(user)) return true;
+  if (isResponsable(user)) {
+    return user.communityId === event.communityId;
+  }
+  return false;
+}
+
+export function canValidateEvent(user: AuthenticatedUser): boolean {
+  return isAdmin(user);
+}
+
+export function canViewConvention(
+  user: AuthenticatedUser,
+  convention: { communityId: string; isSharedWithCommunity: boolean },
+): boolean {
+  if (isAdmin(user)) return true;
+  if (isResponsable(user)) {
+    return (
+      user.communityId === convention.communityId &&
+      convention.isSharedWithCommunity
+    );
+  }
+  return false;
+}
+
+export function canManageConvention(user: AuthenticatedUser): boolean {
+  return isAdmin(user);
+}
+
+export function canDownloadDocument(
+  user: AuthenticatedUser,
+  doc: { communityId: string | null; isSharedWithCommunity: boolean },
+): boolean {
+  if (isAdmin(user)) return true;
+  if (isResponsable(user)) {
+    return (
+      doc.communityId !== null &&
+      user.communityId === doc.communityId &&
+      doc.isSharedWithCommunity
+    );
+  }
+  return false;
+}
+
+export function canUseAIFeature(
+  user: AuthenticatedUser,
+  feature:
+    | "CHAT_ASSISTANT"
+    | "EVENT_REPORT"
+    | "IMPACT_ANALYSIS"
+    | "SMART_ALERTS"
+    | "INSTITUTIONAL_REPORT",
+  targetCommunityId?: string | null,
+): boolean {
+  if (isAdmin(user)) return true;
+  if (isResponsable(user) && feature === "EVENT_REPORT") {
+    return Boolean(targetCommunityId && user.communityId === targetCommunityId);
+  }
+  return false;
+}
+
+export function canViewAuditLogs(user: AuthenticatedUser): boolean {
+  return isAdmin(user);
+}
+
+export function canManageUsers(user: AuthenticatedUser): boolean {
+  return isAdmin(user);
+}
+
+export function canManageSettings(user: AuthenticatedUser): boolean {
+  return isAdmin(user);
+}
+
+export function handleApiError(error: unknown): NextResponse {
+  if (error instanceof AuthorizationError) {
+    return NextResponse.json(
+      { error: error.message, code: error.code },
+      { status: error.status },
+    );
+  }
+  if (error instanceof Error && error.name === "ZodError") {
+    return NextResponse.json(
+      {
+        error: "Les données soumises sont invalides.",
+        code: "VALIDATION_ERROR",
+        details: error.message,
+      },
+      { status: 400 },
+    );
+  }
+  console.error("[NEXORA API Error]", error);
+  return NextResponse.json(
+    {
+      error: "Une erreur interne est survenue lors du traitement de la requête.",
+      code: "INTERNAL_ERROR",
+    },
+    { status: 500 },
+  );
+}

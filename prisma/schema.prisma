@@ -1,0 +1,380 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN_INSTITUT
+  RESPONSABLE_COMMUNAUTE
+  VISITEUR
+}
+
+enum CommunityStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum EventStatus {
+  PROPOSE
+  APPROVED
+  COMPLETED
+  CANCELLED
+}
+
+enum EventVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum ConventionStatus {
+  DRAFT
+  ACTIVE
+  EXPIRING
+  EXPIRED
+  RENEWED
+  TERMINATED
+}
+
+enum AttendanceStatus {
+  REGISTERED
+  PRESENT
+  ABSENT
+}
+
+enum NotificationCategory {
+  EVENT_PROPOSAL
+  EVENT_APPROVED
+  EVENT_REJECTED
+  CONVENTION_EXPIRING
+  CONVENTION_EXPIRED
+  MISSING_REPORT
+  REPORT_AVAILABLE
+  ADMIN_ACTION
+}
+
+enum ReportType {
+  MONTHLY
+  QUARTERLY
+  ANNUAL
+  COMMUNITY
+  EVENT
+  CUSTOM
+}
+
+enum AIAnalysisType {
+  CHAT_ASSISTANT
+  EVENT_REPORT
+  IMPACT_ANALYSIS
+  SMART_ALERTS
+  INSTITUTIONAL_REPORT
+}
+
+model User {
+  id          String     @id @default(cuid())
+  clerkUserId String     @unique
+  fullName    String
+  email       String     @unique
+  role        Role       @default(VISITEUR)
+  communityId String?
+  community   Community? @relation("UserCommunity", fields: [communityId], references: [id], onDelete: SetNull)
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  createdEvents     Event[]         @relation("EventCreator")
+  uploadedDocuments Document[]      @relation("DocumentUploader")
+  reports           Report[]        @relation("ReportCreator")
+  auditLogs         AuditLog[]      @relation("AuditActor")
+  consents          ConsentRecord[] @relation("UserConsents")
+  notifications     Notification[]  @relation("UserNotifications")
+  aiAnalyses        AIAnalysis[]    @relation("AIAnalysisCreator")
+
+  @@index([role])
+  @@index([communityId])
+}
+
+model Community {
+  id               String          @id @default(cuid())
+  name             String
+  slug             String          @unique
+  logo             String?
+  description      String
+  domain           String
+  email            String
+  phone            String?
+  website          String?
+  socialLinks      Json            @default("{}")
+  location         String          @default("Lomé, Togo")
+  responsibleName  String
+  responsibleEmail String
+  status           CommunityStatus @default(ACTIVE)
+  isPublic         Boolean         @default(true)
+  isDemo           Boolean         @default(false)
+  joinedAt         DateTime        @default(now())
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  users         User[]            @relation("UserCommunity")
+  members       CommunityMember[]
+  events        Event[]
+  conventions   Convention[]
+  documents     Document[]
+  impactMetrics ImpactMetric[]
+  reports       Report[]
+  notifications Notification[]
+  aiAnalyses    AIAnalysis[]
+
+  @@index([status])
+  @@index([domain])
+  @@index([isPublic])
+}
+
+model CommunityMember {
+  id          String    @id @default(cuid())
+  communityId String
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  fullName    String
+  roleTitle   String
+  email       String?
+  isPrimary   Boolean   @default(false)
+  isActive    Boolean   @default(true)
+  joinedAt    DateTime  @default(now())
+  createdAt   DateTime  @default(now())
+
+  @@index([communityId])
+}
+
+model Event {
+  id                     String          @id @default(cuid())
+  title                  String
+  slug                   String          @unique
+  description            String
+  communityId            String
+  community              Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  eventType              String
+  location               String
+  startDate              DateTime
+  endDate                DateTime
+  objectives             String
+  results                String?
+  difficulties           String?
+  recommendations        String?
+  participantCount       Int             @default(0)
+  uniqueParticipantCount Int?
+  status                 EventStatus     @default(PROPOSE)
+  visibility             EventVisibility @default(PUBLIC)
+  reportContent          String?
+  photos                 Json            @default("[]")
+  isDemo                 Boolean         @default(false)
+  createdById            String?
+  createdBy              User?           @relation("EventCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  participants  EventParticipant[]
+  documents     Document[]
+  impactMetrics ImpactMetric[]
+  reports       Report[]
+  aiAnalyses    AIAnalysis[]
+
+  @@index([communityId])
+  @@index([status])
+  @@index([visibility])
+  @@index([startDate])
+  @@index([eventType])
+}
+
+model EventParticipant {
+  id                   String           @id @default(cuid())
+  eventId              String
+  event                Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  participantReference String?
+  ageRange             String?
+  attendanceStatus     AttendanceStatus @default(PRESENT)
+  createdAt            DateTime         @default(now())
+
+  @@index([eventId])
+  @@index([participantReference])
+  @@index([attendanceStatus])
+}
+
+model Document {
+  id                    String     @id @default(cuid())
+  title                 String
+  fileName              String
+  mimeType              String
+  fileSize              Int
+  fileData              Bytes?
+  storageScope          String     @default("PRIVATE")
+  isSharedWithCommunity Boolean    @default(false)
+  communityId           String?
+  community             Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  eventId               String?
+  event                 Event?     @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  uploadedById          String?
+  uploadedBy            User?      @relation("DocumentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  conventions Convention[]
+
+  @@index([communityId])
+  @@index([eventId])
+}
+
+model Convention {
+  id                    String           @id @default(cuid())
+  reference             String           @unique
+  title                 String
+  objective             String           @default("")
+  description           String
+  communityId           String
+  community             Community        @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  signatureDate         DateTime?
+  startDate             DateTime
+  endDate               DateTime
+  status                ConventionStatus @default(DRAFT)
+  documentId            String?
+  document              Document?        @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  observations          String?
+  isSharedWithCommunity Boolean          @default(false)
+  isDemo                Boolean          @default(false)
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  @@index([communityId])
+  @@index([status])
+  @@index([endDate])
+}
+
+model ImpactMetric {
+  id                String     @id @default(cuid())
+  communityId       String?
+  community         Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  eventId           String?
+  event             Event?     @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  periodLabel       String
+  metricKey         String
+  metricLabel       String
+  value             Float
+  unit              String     @default("unités")
+  calculationMethod String
+  recordedAt        DateTime   @default(now())
+  createdAt         DateTime   @default(now())
+
+  @@index([communityId])
+  @@index([eventId])
+  @@index([metricKey])
+}
+
+model Report {
+  id               String     @id @default(cuid())
+  title            String
+  type             ReportType
+  periodStart      DateTime
+  periodEnd        DateTime
+  communityId      String?
+  community        Community? @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  eventId          String?
+  event            Event?     @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  executiveSummary String
+  contentMarkdown  String
+  metricsSnapshot  Json       @default("{}")
+  observations     String?
+  recommendations  String?
+  generatedByAI    Boolean    @default(false)
+  createdById      String?
+  createdBy        User?      @relation("ReportCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt        DateTime   @default(now())
+
+  @@index([type])
+  @@index([communityId])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation("AuditActor", fields: [userId], references: [id], onDelete: SetNull)
+  actorEmail String?
+  actorRole  Role?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([entityType])
+  @@index([createdAt])
+}
+
+model ConsentRecord {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation("UserConsents", fields: [userId], references: [id], onDelete: Cascade)
+  consentType   String
+  policyVersion String    @default("1.0")
+  accepted      Boolean   @default(true)
+  acceptedAt    DateTime  @default(now())
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId])
+  @@index([consentType])
+}
+
+model Notification {
+  id          String               @id @default(cuid())
+  userId      String?
+  user        User?                @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  targetRole  Role?
+  communityId String?
+  community   Community?           @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  category    NotificationCategory
+  title       String
+  message     String
+  resourceUrl String?
+  isRead      Boolean              @default(false)
+  createdAt   DateTime             @default(now())
+
+  @@index([userId])
+  @@index([targetRole])
+  @@index([communityId])
+  @@index([isRead])
+  @@index([createdAt])
+}
+
+model AIAnalysis {
+  id               String         @id @default(cuid())
+  type             AIAnalysisType
+  modelUsed        String
+  promptSummary    String
+  inputContextMeta Json           @default("{}")
+  outputContent    String
+  periodLabel      String?
+  communityId      String?
+  community        Community?     @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  eventId          String?
+  event            Event?         @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  status           String         @default("COMPLETED")
+  errorMessage     String?
+  createdById      String?
+  createdBy        User?          @relation("AIAnalysisCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt        DateTime       @default(now())
+
+  @@index([type])
+  @@index([communityId])
+  @@index([createdAt])
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
