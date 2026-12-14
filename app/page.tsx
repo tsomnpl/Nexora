@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DemoEnvironmentBanner } from "@/components/public/demo-banner";
 import { PublicCommunityCardView } from "@/components/public/community-card";
 import { PublicEventsTable } from "@/components/public/events-table";
+import { SupportHelpFab } from "@/components/support/support-help-fab";
 import { DEMO_ENVIRONMENT_BANNER } from "@/lib/public/copy";
 import { loadPublicPortalData } from "@/lib/public/metrics";
 
@@ -53,7 +54,7 @@ export default async function PublicLandingPage() {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <Link href="/sign-in">
+            <Link href="/dashboard">
               <Button variant="ghost" className="text-[#082B59]">
                 Connexion
               </Button>
@@ -450,7 +451,7 @@ export default async function PublicLandingPage() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/sign-in" className="hover:text-[#082B59]">
+                  <Link href="/dashboard" className="hover:text-[#082B59]">
                     Accès espace privé
                   </Link>
                 </li>
@@ -466,6 +467,8 @@ export default async function PublicLandingPage() {
           </div>
         </div>
       </footer>
+
+      <SupportHelpFab />
     </div>
   );
 }

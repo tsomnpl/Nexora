@@ -11,10 +11,6 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
 
-  if (user.role === "VISITEUR") {
-    redirect("/");
-  }
-
   const prisma = await getPrisma();
   const [metrics, alerts, communities] = await Promise.all([
     getDashboardMetrics({ user, periodDays: 365 }),

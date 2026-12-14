@@ -408,7 +408,7 @@ export function AppShell({
                 </span>
               </div>
 
-              {clerkConfigured ? (
+              {clerkConfigured && user.authProvider === "clerk" ? (
                 <UserButton />
               ) : (
                 <div
@@ -427,18 +427,20 @@ export function AppShell({
           </div>
         </header>
 
-        {/* Bandeau rectangulaire discret en mode aperçu */}
-        {!clerkConfigured && (
+        {/* Bandeau rectangulaire discret en mode aperçu / identité Cursor */}
+        {(!clerkConfigured || user.authProvider === "cursor-preview") && (
           <div className="border-b border-[#D8E0EA] bg-white px-4 py-2 text-xs text-slate-700 lg:px-6 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 bg-[#00C6D7] shrink-0" />
               <span>
                 <strong className="font-semibold text-[#082B59]">
-                  Mode aperçu fonctionnel :
+                  {user.authProvider === "cursor-preview"
+                    ? "Session Cursor :"
+                    : "Mode aperçu fonctionnel :"}
                 </strong>{" "}
-                les permissions RBAC serveur et PostgreSQL sont actifs.
-                Configurez Clerk et Rodium.AI dans vos secrets pour le mode
-                production.
+                {user.authProvider === "cursor-preview"
+                  ? "identité Cursor active — accès pilotage institutionnel."
+                  : "les permissions RBAC serveur et PostgreSQL sont actifs."}
               </span>
             </div>
             {user.communityName && (
@@ -455,8 +457,8 @@ export function AppShell({
         </main>
       </div>
 
-      {/* Bulle d’aide bas-droite (admin + responsables) */}
-      {(isAdmin || user.role === "RESPONSABLE_COMMUNAUTE") && <SupportHelpFab />}
+      {/* Bulle d’aide bas-droite — toujours visible une fois connecté */}
+      <SupportHelpFab />
     </div>
   );
 }

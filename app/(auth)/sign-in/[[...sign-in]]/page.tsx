@@ -1,17 +1,25 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { SignIn } from "@clerk/nextjs";
-import { isClerkConfigured } from "@/lib/auth/config";
+import { isClerkConfigured, isCursorHostedApp } from "@/lib/auth/config";
+import { getCurrentUser } from "@/lib/auth/session";
 import { NexoraLogo } from "@/components/brand/nexora-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowRight } from "lucide-react";
 
-export default function SignInPage() {
+export default async function SignInPage() {
+  // Déjà authentifié (Cursor gate ou Clerk) → pas de rebond inutile.
+  const user = await getCurrentUser();
+  if (user) {
+    redirect("/dashboard");
+  }
+
   const clerkEnabled = isClerkConfigured();
+  const cursorHosted = isCursorHostedApp();
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-white">
-      {/* Colonne identitaire NEXORA — bleu profond uni, géométrie suisse */}
       <div className="lg:w-[44%] bg-[#082B59] text-white p-8 lg:p-14 flex flex-col justify-between">
         <div>
           <Link href="/">
@@ -21,7 +29,7 @@ export default function SignInPage() {
             <div className="flex items-center gap-2.5">
               <span className="h-2.5 w-2.5 bg-[#00C6D7] shrink-0" />
               <span className="text-[11px] font-semibold uppercase tracking-[0.11em] text-[#00C6D7]">
-                Espace institutionnel sécurisé — Clerk Auth
+                Espace institutionnel sécurisé
               </span>
             </div>
             <h1 className="text-3xl lg:text-4xl font-extrabold tracking-tight leading-[1.08]">
@@ -41,9 +49,35 @@ export default function SignInPage() {
         </p>
       </div>
 
-      {/* Colonne authentification — fond blanc pur */}
       <div className="flex-1 flex items-center justify-center bg-white p-6 lg:p-12">
-        {clerkEnabled ? (
+        {cursorHosted ? (
+          <Card className="w-full max-w-md border-[#D8E0EA]">
+            <CardHeader>
+              <CardTitle className="text-[#082B59]">
+                Accès à l&apos;espace de pilotage
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm text-slate-600">
+              <p>
+                Vous êtes déjà authentifié via Cursor sur cette app privée.
+                Ouvrez directement le tableau de bord institutionnel.
+              </p>
+              <div className="flex flex-col gap-2 pt-2">
+                <Link href="/dashboard">
+                  <Button className="w-full bg-[#082B59] hover:bg-[#164E8A] text-white">
+                    Accéder au tableau de bord
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </Link>
+                <Link href="/">
+                  <Button variant="outline" className="w-full">
+                    Retour au portail public
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        ) : clerkEnabled ? (
           <SignIn
             routing="path"
             path="/sign-in"
@@ -59,18 +93,12 @@ export default function SignInPage() {
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-slate-600">
               <p>
-                L&apos;intégration officielle <strong>Clerk</strong> est prête
-                (clé publique déjà intégrée). Pour activer l&apos;écran de
-                connexion multi-comptes, liez uniquement{" "}
+                L&apos;intégration officielle <strong>Clerk</strong> est prête.
+                Pour activer l&apos;écran de connexion multi-comptes, liez{" "}
                 <code className="rounded-[4px] bg-[#F3F6FA] border border-[#D8E0EA] px-1.5 py-0.5 text-xs">
                   CLERK_SECRET_KEY
                 </code>{" "}
                 dans Apps → App Secrets.
-              </p>
-              <p>
-                En mode aperçu authentifié, vous pouvez accéder directement au
-                tableau de bord institutionnel pour évaluer l&apos;ensemble des
-                modules et permissions RBAC.
               </p>
               <div className="flex flex-col gap-2 pt-2">
                 <Link href="/dashboard">

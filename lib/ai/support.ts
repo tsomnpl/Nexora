@@ -107,7 +107,8 @@ export function matchSupportFaq(question: string, limit = 3): SupportFaqHit[] {
 }
 
 export function canUseSupportHelp(user: AuthenticatedUser): boolean {
-  return isAdmin(user) || isResponsable(user);
+  // Tout utilisateur authentifié peut ouvrir l’aide (bulle + page /aide).
+  return Boolean(user?.id) && user.isActive;
 }
 
 export async function runSupportHelpChat(params: {

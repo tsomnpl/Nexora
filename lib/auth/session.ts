@@ -3,7 +3,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import type { Role } from "@/generated/prisma/client";
 import { getIdentity } from "@/cursor/identity";
 import { getPrisma } from "@/lib/db/prisma";
-import { isClerkConfigured } from "@/lib/auth/config";
+import { isClerkConfigured, isCursorHostedApp } from "@/lib/auth/config";
 
 export interface AuthenticatedUser {
   id: string;
@@ -48,6 +48,45 @@ function uniqueFallbackEmail(identityKey: string, preferredEmail: string): strin
   return `${local}+${safeKey}@${domain}`.slice(0, 190);
 }
 
+/**
+ * Sur l'app privée Cursor, le gate a déjà authentifié le viewer.
+ * Un rôle VISITEUR provoquait un flash dashboard → redirect `/`.
+ * On élève donc vers ADMIN_INSTITUT sauf metadata Clerk explicite.
+ */
+function shouldElevateVisitorOnCursorHost(): boolean {
+  return isCursorHostedApp();
+}
+
+type DbUserWithCommunity = {
+  id: string;
+  clerkUserId: string;
+  fullName: string;
+  email: string;
+  role: Role;
+  communityId: string | null;
+  isActive: boolean;
+  community: { name: string } | null;
+};
+
+async function ensureOperatorRole(
+  dbUser: DbUserWithCommunity,
+  options: { respectExplicitVisitor: boolean },
+): Promise<DbUserWithCommunity> {
+  if (
+    dbUser.role === "VISITEUR" &&
+    shouldElevateVisitorOnCursorHost() &&
+    !options.respectExplicitVisitor
+  ) {
+    const prisma = await getPrisma();
+    return prisma.user.update({
+      where: { id: dbUser.id },
+      data: { role: "ADMIN_INSTITUT" },
+      include: { community: { select: { name: true } } },
+    });
+  }
+  return dbUser;
+}
+
 async function resolveClerkUser(): Promise<AuthenticatedUser | null> {
   if (!isClerkConfigured()) return null;
 
@@ -87,7 +126,7 @@ async function resolveClerkUser(): Promise<AuthenticatedUser | null> {
       (clerkUser.publicMetadata as Record<string, unknown> | undefined)?.role,
     );
 
-    let matchedCommunity =
+    const matchedCommunity =
       preferredEmail && emailVerified
         ? await prisma.community.findFirst({
             where: {
@@ -97,12 +136,11 @@ async function resolveClerkUser(): Promise<AuthenticatedUser | null> {
           })
         : null;
 
-    // Sur app privée Cursor sans metadata Clerk : éviter le piège VISITEUR → redirect /
     const resolvedRole: Role =
       metadataRole ??
       (matchedCommunity
         ? "RESPONSABLE_COMMUNAUTE"
-        : process.env.CURSOR_APP_ID?.trim()
+        : shouldElevateVisitorOnCursorHost()
           ? "ADMIN_INSTITUT"
           : "VISITEUR");
 
@@ -139,20 +177,42 @@ async function resolveClerkUser(): Promise<AuthenticatedUser | null> {
       });
       if (!dbUser) return null;
     }
-    matchedCommunity = null;
   }
 
-  if (!dbUser.isActive) return null;
+  if (!dbUser) return null;
+
+  const clerkUserForMeta = await currentUser().catch(() => null);
+  const explicitVisitor =
+    parseMetadataRole(
+      (clerkUserForMeta?.publicMetadata as Record<string, unknown> | undefined)
+        ?.role,
+    ) === "VISITEUR";
+
+  const operator = await ensureOperatorRole(
+    {
+      id: dbUser.id,
+      clerkUserId: dbUser.clerkUserId,
+      fullName: dbUser.fullName,
+      email: dbUser.email,
+      role: dbUser.role,
+      communityId: dbUser.communityId,
+      isActive: dbUser.isActive,
+      community: dbUser.community,
+    },
+    { respectExplicitVisitor: explicitVisitor },
+  );
+
+  if (!operator.isActive) return null;
 
   return {
-    id: dbUser.id,
-    clerkUserId: dbUser.clerkUserId,
-    fullName: dbUser.fullName,
-    email: dbUser.email,
-    role: dbUser.role,
-    communityId: dbUser.communityId,
-    communityName: dbUser.community?.name ?? null,
-    isActive: dbUser.isActive,
+    id: operator.id,
+    clerkUserId: operator.clerkUserId,
+    fullName: operator.fullName,
+    email: operator.email,
+    role: operator.role,
+    communityId: operator.communityId,
+    communityName: operator.community?.name ?? null,
+    isActive: operator.isActive,
     authProvider: "clerk",
   };
 }
@@ -163,11 +223,7 @@ async function resolveCursorIdentityUser(
   const prisma = await getPrisma();
   const identityInput = request ?? (await headers());
   const identity = await getIdentity(identityInput);
-  if (!identity.verified) {
-    return null;
-  }
-
-  if (identity.kind !== "person") {
+  if (!identity.verified || identity.kind !== "person") {
     return null;
   }
 
@@ -176,11 +232,8 @@ async function resolveCursorIdentityUser(
   const emailVerified = Boolean(identity.emailVerified && preferredEmail);
   const fullName = identity.name?.trim() || "Utilisateur NEXORA";
 
-  // App privée Cursor : le viewer est déjà admis par le gate. Sans session Clerk,
-  // on ouvre l'espace de pilotage (ADMIN) pour éviter la boucle dashboard → /.
-  // Les rôles fins restent gérés via Clerk publicMetadata quand une session Clerk existe.
   const privateAppOperator =
-    identity.appVisibility === "private" || Boolean(process.env.CURSOR_APP_ID?.trim());
+    identity.appVisibility === "private" || shouldElevateVisitorOnCursorHost();
   const initialRole: Role = privateAppOperator ? "ADMIN_INSTITUT" : "VISITEUR";
 
   let dbUser = await prisma.user.findUnique({
@@ -228,7 +281,6 @@ async function resolveCursorIdentityUser(
   } else {
     const patch: { fullName?: string; role?: Role } = {};
     if (fullName && fullName !== dbUser.fullName) patch.fullName = fullName;
-    // Répare les comptes déjà créés en VISITEUR pendant la boucle de redirection.
     if (privateAppOperator && dbUser.role === "VISITEUR") {
       patch.role = "ADMIN_INSTITUT";
     }
@@ -259,10 +311,19 @@ async function resolveCursorIdentityUser(
 export async function getCurrentUser(
   request?: Request,
 ): Promise<AuthenticatedUser | null> {
-  // 1) Session Clerk si cookie présent
+  // Sur l'hôte Cursor : identité Cursor d'abord (évite les comptes Clerk VISITEUR
+  // créés par un clic « Connexion » qui rebondissent hors du dashboard).
+  if (isCursorHostedApp()) {
+    const cursorUser = await resolveCursorIdentityUser(request);
+    if (cursorUser) return cursorUser;
+  }
+
   const clerkUser = await resolveClerkUser();
   if (clerkUser) return clerkUser;
 
-  // 2) Sinon identité Cursor (app privée / aperçu / local)
-  return resolveCursorIdentityUser(request);
+  if (!isCursorHostedApp()) {
+    return resolveCursorIdentityUser(request);
+  }
+
+  return null;
 }
