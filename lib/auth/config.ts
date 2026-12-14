@@ -1,5 +1,17 @@
+// Clé publique Clerk (publishable key non secrète) fournie pour l'instance NEXORA,
+// surchargeable par NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY en production (ex: Vercel pk_live_...).
+const DEFAULT_CLERK_PUBLISHABLE_KEY =
+  "pk_test_bXV0dWFsLWxvbmdob3JuLTU3MjEuY2xlcmsuYWNjb3VudHMuZGV2JA";
+
+export function getClerkPublishableKey(): string {
+  return (
+    process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim() ||
+    DEFAULT_CLERK_PUBLISHABLE_KEY
+  );
+}
+
 export function isClerkConfigured(): boolean {
-  const pk = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY?.trim() ?? "";
+  const pk = getClerkPublishableKey();
   const sk = process.env.CLERK_SECRET_KEY?.trim() ?? "";
   return pk.startsWith("pk_") && sk.startsWith("sk_");
 }

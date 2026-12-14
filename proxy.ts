@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { clerkMiddleware } from "@clerk/nextjs/server";
-import { isClerkConfigured } from "@/lib/auth/config";
+import { getClerkPublishableKey, isClerkConfigured } from "@/lib/auth/config";
 
 const PUBLIC_PATTERNS = [
   /^\/$/,
@@ -16,11 +16,14 @@ function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATTERNS.some((pattern) => pattern.test(pathname));
 }
 
-const clerkHandler = clerkMiddleware(async (auth, req) => {
-  if (!isPublicPath(req.nextUrl.pathname)) {
-    await auth.protect();
-  }
-});
+const clerkHandler = clerkMiddleware(
+  async (auth, req) => {
+    if (!isPublicPath(req.nextUrl.pathname)) {
+      await auth.protect();
+    }
+  },
+  { publishableKey: getClerkPublishableKey() },
+);
 
 export default function proxy(req: NextRequest, event: unknown) {
   if (!isClerkConfigured()) {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { frFR } from "@clerk/localizations";
-import { isClerkConfigured } from "@/lib/auth/config";
+import { getClerkPublishableKey, isClerkConfigured } from "@/lib/auth/config";
 import "./globals.css";
 
 const inter = Inter({
@@ -42,6 +42,7 @@ export default function RootLayout({
   if (clerkEnabled) {
     return (
       <ClerkProvider
+        publishableKey={getClerkPublishableKey()}
         localization={frFR}
         appearance={{
           variables: {
