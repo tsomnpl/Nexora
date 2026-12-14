@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Geist_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { frFR } from "@clerk/localizations";
@@ -15,10 +15,42 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#082B59",
+  colorScheme: "light",
+};
+
 export const metadata: Metadata = {
   title: "NEXORA — Connecter les communautés. Mesurer l'impact.",
   description:
     "Plateforme institutionnelle de gestion, de coordination et de mesure d'impact des communautés technologiques de Lomé — Hackathon Les Pros de la Tech.",
+  applicationName: "NEXORA",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+      "https://nexora-6251.apps.grok.bot",
+  ),
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/brand/nexora-icon.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    shortcut: ["/favicon.ico"],
+  },
+  manifest: "/site.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "NEXORA",
+    statusBarStyle: "default",
+  },
+  openGraph: {
+    title: "NEXORA",
+    description: "Connecter les communautés. Mesurer l'impact.",
+    siteName: "NEXORA",
+    locale: "fr_TG",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
