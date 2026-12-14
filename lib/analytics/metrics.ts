@@ -18,6 +18,9 @@ export interface DashboardMetrics {
     completedEvents: number;
     upcomingEvents: number;
     proposedEvents: number;
+    pendingProposals: number;
+    publicRegistrations: number;
+    attendedFromRegistrations: number;
     cumulativeParticipants: number;
     uniqueTrackedParticipants: number;
     activeConventions: number;
@@ -28,6 +31,8 @@ export interface DashboardMetrics {
   methodology: {
     cumulativeParticipants: string;
     uniqueParticipants: string;
+    publicRegistrations: string;
+    attendedFromRegistrations: string;
   };
   charts: {
     monthlyEvents: { month: string; events: number; completed: number }[];
@@ -125,8 +130,23 @@ export async function getDashboardMetrics(params: {
       ? {}
       : { communityId: "__none__" };
 
-  const [communities, events, conventions, reportsCount, participantRefs] =
-    await Promise.all([
+  const registrationWhere = {
+    createdAt: { gte: since },
+    ...(scopedCommunityId
+      ? { event: { communityId: scopedCommunityId } }
+      : {}),
+  };
+
+  const [
+    communities,
+    events,
+    conventions,
+    reportsCount,
+    participantRefs,
+    pendingProposals,
+    publicRegistrations,
+    attendedFromRegistrations,
+  ] = await Promise.all([
       prisma.community.findMany({
         where: communityWhere,
         select: { id: true, name: true, status: true, domain: true },
@@ -162,6 +182,24 @@ export async function getDashboardMetrics(params: {
           event: eventWhere,
         },
         select: { participantReference: true },
+      }),
+      prisma.event.count({
+        where: {
+          status: "PROPOSE",
+          ...(scopedCommunityId ? { communityId: scopedCommunityId } : {}),
+        },
+      }),
+      prisma.eventRegistration.count({
+        where: {
+          ...registrationWhere,
+          status: { in: ["CONFIRMED", "ATTENDED", "WAITLIST"] },
+        },
+      }),
+      prisma.eventRegistration.count({
+        where: {
+          ...registrationWhere,
+          status: "ATTENDED",
+        },
       }),
     ]);
 
@@ -323,6 +361,9 @@ export async function getDashboardMetrics(params: {
       completedEvents: completedEvents.length,
       upcomingEvents: upcomingEvents.length,
       proposedEvents: proposedEvents.length,
+      pendingProposals,
+      publicRegistrations,
+      attendedFromRegistrations,
       cumulativeParticipants,
       uniqueTrackedParticipants,
       activeConventions,
@@ -335,6 +376,10 @@ export async function getDashboardMetrics(params: {
         "Somme des participations déclarées sur tous les événements au statut COMPLETED sur la période (un même bénéficiaire présent à plusieurs activités est compté à chaque participation).",
       uniqueParticipants:
         "Participants distincts mesurés à partir des références anonymisées (participantReference) ou des effectifs uniques déclarés par événement, sans double comptage.",
+      publicRegistrations:
+        "Inscriptions publiques (EventRegistration) créées sur la période, hors annulées — distinctes des participations déclarées.",
+      attendedFromRegistrations:
+        "Inscriptions marquées ATTENDED sur la période (présence réelle quand renseignée).",
     },
     charts: {
       monthlyEvents,

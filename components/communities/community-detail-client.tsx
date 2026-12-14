@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,6 +15,7 @@ import {
   Phone,
   Users,
   ShieldCheck,
+  History,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -92,6 +93,15 @@ interface TimelineItemView {
   href?: string | null;
 }
 
+interface AuditHistoryItem {
+  id: string;
+  action: string;
+  actorEmail: string | null;
+  actorRole: string | null;
+  metadata: unknown;
+  createdAt: string;
+}
+
 export function CommunityDetailClient({
   community: initialCommunity,
   isAdmin,
@@ -112,6 +122,28 @@ export function CommunityDetailClient({
   const [responsibleName, setResponsibleName] = useState(community.responsibleName);
   const [responsibleEmail, setResponsibleEmail] = useState(community.responsibleEmail);
   const [error, setError] = useState<string | null>(null);
+  const [history, setHistory] = useState<AuditHistoryItem[]>([]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/communities/${community.id}/history`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled) {
+          setHistory(data.history ?? []);
+          setHistoryLoaded(true);
+        }
+      } catch {
+        if (!cancelled) setHistoryLoaded(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [community.id]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -287,6 +319,10 @@ export function CommunityDetailClient({
           <TabsTrigger value="stats">Statistiques</TabsTrigger>
           <TabsTrigger value="timeline">
             Chronologie ({timeline.length})
+          </TabsTrigger>
+          <TabsTrigger value="history">
+            <History className="mr-1 h-3.5 w-3.5" />
+            Journal ({historyLoaded ? history.length : "…"})
           </TabsTrigger>
           <TabsTrigger value="documents">
             Documents ({community.documents.length})
@@ -533,6 +569,49 @@ export function CommunityDetailClient({
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="history">
+          <Card className="border-slate-200">
+            <CardHeader>
+              <CardTitle className="text-base text-[#082B59]">
+                Journal d&apos;administration
+              </CardTitle>
+              <CardDescription>
+                Actions auditables sur cette communauté (création, modifications,
+                veille, archive, purge).
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {!historyLoaded ? (
+                <p className="text-sm text-slate-500">Chargement…</p>
+              ) : history.length === 0 ? (
+                <p className="text-sm text-slate-500">
+                  Aucune entrée d&apos;audit pour cette communauté.
+                </p>
+              ) : (
+                history.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="border border-slate-100 bg-[#F8FAFC] px-3 py-2 text-sm"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[#082B59]">
+                        {entry.action}
+                      </span>
+                      <span className="text-xs text-slate-500">
+                        {new Date(entry.createdAt).toLocaleString("fr-FR")}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-600">
+                      {entry.actorEmail ?? "acteur inconnu"}
+                      {entry.actorRole ? ` · ${entry.actorRole}` : ""}
+                    </p>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="timeline">

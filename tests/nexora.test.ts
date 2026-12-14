@@ -38,6 +38,12 @@ import {
 import { isAdmin } from "@/lib/permissions/rbac";
 import { isPubliclyListedEvent } from "@/lib/events/constants";
 import { makeConfirmationCode } from "@/lib/events/registrations";
+import {
+  findRoomBookingConflicts,
+  formatRoomConflictMessage,
+} from "@/lib/events/room-conflicts";
+import { IFT_PRESENTATION } from "@/lib/ift/presentation";
+import { assertDestructiveNameConfirmation } from "@/lib/security/sensitive-ops";
 
 const adminUser: AuthenticatedUser = {
   id: "u_admin",
@@ -296,6 +302,12 @@ describe("NEXORA — Intégration PostgreSQL / Prisma + Signatures + Analytics",
     expect(adminMetrics.kpis.totalCommunities).toBe(communitiesCount);
     expect(adminMetrics.kpis.completedEvents).toBeGreaterThan(0);
     expect(adminMetrics.kpis.cumulativeParticipants).toBeGreaterThan(0);
+    expect(adminMetrics.kpis.pendingProposals).toBeGreaterThanOrEqual(0);
+    expect(adminMetrics.kpis.publicRegistrations).toBeGreaterThanOrEqual(0);
+    expect(adminMetrics.kpis.attendedFromRegistrations).toBeGreaterThanOrEqual(0);
+    expect(adminMetrics.methodology.publicRegistrations).toContain(
+      "EventRegistration",
+    );
 
     // Un responsable ne voit que les métriques de sa communauté
     const respMetrics = await getDashboardMetrics({
@@ -405,5 +417,92 @@ describe("NEXORA — Portail public (cohérence & chronologie)", () => {
     expect(hits.length).toBeGreaterThan(0);
     expect(hits[0]?.id).toBe("login");
     expect(hits[0]?.answer.toLowerCase()).toContain("clerk");
+  });
+});
+
+describe("NEXORA — IFT + conflits de salles + confirmations destructives", () => {
+  it("expose la fiche IFT comme non vérifiée (pas de données inventées officielles)", () => {
+    expect(IFT_PRESENTATION.verificationStatus).toBe("UNVERIFIED");
+    expect(IFT_PRESENTATION.address.line).toContain("Général de Gaulle");
+    expect(IFT_PRESENTATION.gps.latitude).toBeCloseTo(6.12433);
+    expect(IFT_PRESENTATION.phone.display).toContain("22 53 58 00");
+    expect(IFT_PRESENTATION.website.display).toContain("institutfrancais-togo.com");
+  });
+
+  it("exige le nom exact pour une purge communauté", () => {
+    expect(assertDestructiveNameConfirmation("GDG Lomé", "GDG Lomé")).toBe(true);
+    expect(assertDestructiveNameConfirmation("GDG Lomé", "gdg lomé")).toBe(false);
+    expect(assertDestructiveNameConfirmation("GDG Lomé", "")).toBe(false);
+  });
+
+  it("détecte un chevauchement de réservation de salle", async () => {
+    const prisma = await getPrisma();
+    const room = await prisma.room.findFirst({
+      where: { isActive: true },
+      select: { id: true },
+    });
+
+    // Sans salle active (salles inventées désactivées) : pas de conflit possible
+    if (!room) {
+      expect(formatRoomConflictMessage([])).toBe("");
+      return;
+    }
+
+    const start = new Date("2030-06-01T10:00:00.000Z");
+    const end = new Date("2030-06-01T12:00:00.000Z");
+    const community = await prisma.community.findFirst({
+      select: { id: true },
+    });
+    expect(community).toBeTruthy();
+
+    const created = await prisma.event.create({
+      data: {
+        title: "Test conflit salle",
+        slug: `test-conflit-${Date.now()}`,
+        description: "Événement de test pour conflit de salle",
+        communityId: community!.id,
+        eventType: "Atelier",
+        location: "Salle test",
+        roomId: room.id,
+        startDate: start,
+        endDate: end,
+        objectives: "Test",
+        status: "APPROVED",
+        visibility: "PRIVATE",
+        isDemo: true,
+      },
+    });
+
+    try {
+      const conflicts = await findRoomBookingConflicts(prisma, {
+        roomId: room.id,
+        startDate: new Date("2030-06-01T11:00:00.000Z"),
+        endDate: new Date("2030-06-01T13:00:00.000Z"),
+      });
+      expect(conflicts.some((c) => c.id === created.id)).toBe(true);
+      expect(formatRoomConflictMessage(conflicts)).toContain("déjà réservé");
+
+      const free = await findRoomBookingConflicts(prisma, {
+        roomId: room.id,
+        startDate: new Date("2030-06-01T14:00:00.000Z"),
+        endDate: new Date("2030-06-01T16:00:00.000Z"),
+      });
+      expect(free.some((c) => c.id === created.id)).toBe(false);
+    } finally {
+      await prisma.event.delete({ where: { id: created.id } });
+    }
+  });
+
+  it("désactive les salles inventées du seed IFT", async () => {
+    const prisma = await getPrisma();
+    const invented = await prisma.room.findMany({
+      where: {
+        id: { in: ["room_ift_auditorium", "room_ift_polyvalente"] },
+      },
+      select: { id: true, isActive: true },
+    });
+    for (const room of invented) {
+      expect(room.isActive).toBe(false);
+    }
   });
 });

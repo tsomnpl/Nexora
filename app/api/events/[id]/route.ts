@@ -13,6 +13,10 @@ import { assertSameOriginWrite } from "@/lib/security/csrf";
 import { updateEventSchema } from "@/lib/validations/schemas";
 import { recordAuditLog } from "@/lib/audit/logger";
 import { createNotification } from "@/lib/notifications/service";
+import {
+  findRoomBookingConflicts,
+  formatRoomConflictMessage,
+} from "@/lib/events/room-conflicts";
 
 export async function GET(
   request: Request,
@@ -132,6 +136,51 @@ export async function PATCH(
       nextStatus === "APPROVED" &&
       nextVisibility === "PUBLIC" &&
       !existing.publishedAt;
+
+    const nextRoomId =
+      parsed.roomId !== undefined ? parsed.roomId : existing.roomId;
+    const nextStart =
+      parsed.startDate !== undefined
+        ? new Date(parsed.startDate)
+        : existing.startDate;
+    const nextEnd =
+      parsed.endDate !== undefined
+        ? new Date(parsed.endDate)
+        : existing.endDate;
+
+    if (nextRoomId) {
+      if (nextEnd < nextStart) {
+        throw new AuthorizationError(
+          400,
+          "INVALID_DATE_RANGE",
+          "La date de fin doit être postérieure à la date de début.",
+        );
+      }
+      const room = await prisma.room.findFirst({
+        where: { id: nextRoomId, isActive: true },
+        select: { id: true },
+      });
+      if (!room) {
+        throw new AuthorizationError(
+          400,
+          "INVALID_ROOM",
+          "Salle introuvable ou inactive.",
+        );
+      }
+      const conflicts = await findRoomBookingConflicts(prisma, {
+        roomId: nextRoomId,
+        startDate: nextStart,
+        endDate: nextEnd,
+        excludeEventId: id,
+      });
+      if (conflicts.length > 0) {
+        throw new AuthorizationError(
+          409,
+          "ROOM_CONFLICT",
+          formatRoomConflictMessage(conflicts),
+        );
+      }
+    }
 
     const updateData: Prisma.EventUpdateInput = {
       ...(parsed.title !== undefined ? { title: parsed.title } : {}),

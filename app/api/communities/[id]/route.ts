@@ -198,7 +198,16 @@ export async function PATCH(
             ...(parsed.responsibleEmail !== undefined
               ? { responsibleEmail: parsed.responsibleEmail }
               : {}),
-            ...(parsed.status !== undefined ? { status: parsed.status } : {}),
+            ...(parsed.status !== undefined
+              ? {
+                  status: parsed.status,
+                  // Soft-delete règles : veille / archive → hors portail public
+                  ...(parsed.status === "INACTIVE" ||
+                  parsed.status === "ARCHIVED"
+                    ? { isPublic: false }
+                    : {}),
+                }
+              : {}),
             ...(parsed.isPublic !== undefined ? { isPublic: parsed.isPublic } : {}),
           }
         : {}),
@@ -209,12 +218,24 @@ export async function PATCH(
       data: updateData,
     });
 
+    const statusAction =
+      isAdmin(user) && parsed.status === "INACTIVE"
+        ? "COMMUNITY_DEACTIVATED"
+        : isAdmin(user) && parsed.status === "ACTIVE"
+          ? "COMMUNITY_REACTIVATED"
+          : isAdmin(user) && parsed.status === "ARCHIVED"
+            ? "COMMUNITY_ARCHIVED"
+            : "COMMUNITY_UPDATED";
+
     await recordAuditLog({
       user,
-      action: "COMMUNITY_UPDATED",
+      action: statusAction,
       entityType: "Community",
       entityId: id,
-      metadata: { fields: Object.keys(updateData) },
+      metadata: {
+        fields: Object.keys(updateData),
+        ...(parsed.status !== undefined ? { status: parsed.status } : {}),
+      },
     });
 
     return NextResponse.json({ community: updated });
@@ -236,25 +257,112 @@ export async function DELETE(
       throw new AuthorizationError(
         403,
         "FORBIDDEN",
-        "Seul un administrateur peut archiver une communauté.",
+        "Seul un administrateur peut archiver ou supprimer une communauté.",
       );
     }
 
     const prisma = await getPrisma();
-    const archived = await prisma.community.update({
+    const existing = await prisma.community.findUnique({
       where: { id },
-      data: { status: "ARCHIVED", isPublic: false },
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        _count: {
+          select: {
+            events: true,
+            conventions: true,
+            documents: true,
+            members: true,
+            users: true,
+          },
+        },
+      },
     });
+
+    if (!existing) {
+      throw new AuthorizationError(404, "NOT_FOUND", "Communauté introuvable.");
+    }
+
+    let mode: "archive" | "purge" = "archive";
+    let confirmName = "";
+    try {
+      const body = (await request.json()) as {
+        mode?: string;
+        confirmName?: string;
+      };
+      if (body?.mode === "purge") mode = "purge";
+      confirmName = body?.confirmName?.trim() ?? "";
+    } catch {
+      // DELETE sans corps = archivage soft (compat UI existante)
+    }
+
+    if (mode === "archive") {
+      const archived = await prisma.community.update({
+        where: { id },
+        data: { status: "ARCHIVED", isPublic: false },
+      });
+
+      await recordAuditLog({
+        user,
+        action: "COMMUNITY_ARCHIVED",
+        entityType: "Community",
+        entityId: id,
+        metadata: { name: archived.name },
+      });
+
+      return NextResponse.json({ community: archived, mode: "archive" });
+    }
+
+    // Purge définitive : confirmation explicite du nom + journal des dépendances
+    if (confirmName !== existing.name) {
+      throw new AuthorizationError(
+        400,
+        "CONFIRMATION_REQUIRED",
+        `Pour supprimer définitivement, saisissez exactement le nom « ${existing.name} ».`,
+      );
+    }
+
+    const dependencySummary = {
+      events: existing._count.events,
+      conventions: existing._count.conventions,
+      documents: existing._count.documents,
+      members: existing._count.members,
+      linkedUsers: existing._count.users,
+    };
 
     await recordAuditLog({
       user,
-      action: "COMMUNITY_ARCHIVED",
+      action: "COMMUNITY_PURGE_REQUESTED",
       entityType: "Community",
       entityId: id,
-      metadata: { name: archived.name },
+      metadata: {
+        name: existing.name,
+        dependencies: dependencySummary,
+      },
     });
 
-    return NextResponse.json({ community: archived });
+    // Les utilisateurs liés passent communityId → null (onDelete SetNull).
+    // Events / conventions / members / documents community cascade.
+    await prisma.community.delete({ where: { id } });
+
+    await recordAuditLog({
+      user,
+      action: "COMMUNITY_PURGED",
+      entityType: "Community",
+      entityId: id,
+      metadata: {
+        name: existing.name,
+        dependencies: dependencySummary,
+      },
+    });
+
+    return NextResponse.json({
+      deleted: true,
+      mode: "purge",
+      name: existing.name,
+      dependencies: dependencySummary,
+    });
   } catch (error) {
     return handleApiError(error);
   }
