@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { AuthenticatedUser } from "@/lib/auth/session";
+import { SupportHelpFab } from "@/components/support/support-help-fab";
 
 interface NavItem {
   href: string;
@@ -453,6 +454,9 @@ export function AppShell({
           {children}
         </main>
       </div>
+
+      {/* Bulle d’aide bas-droite (admin + responsables) */}
+      {(isAdmin || user.role === "RESPONSABLE_COMMUNAUTE") && <SupportHelpFab />}
     </div>
   );
 }

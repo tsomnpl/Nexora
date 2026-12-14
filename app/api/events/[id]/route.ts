@@ -106,18 +106,24 @@ export async function PATCH(
 
     const parsed = updateEventSchema.parse(await request.json());
 
-    // Validation / refus / changement vers APPROVED réservé à l'ADMIN_INSTITUT
-    if (
-      parsed.status &&
-      parsed.status !== existing.status &&
-      (parsed.status === "APPROVED" || parsed.status === "CANCELLED") &&
-      !canValidateEvent(user)
-    ) {
-      throw new AuthorizationError(
-        403,
-        "FORBIDDEN",
-        "Seul un administrateur de l'Institut peut valider ou refuser un événement.",
-      );
+    // Transitions de statut strictes :
+    // - APPROVED / CANCELLED : admin uniquement
+    // - Responsable : uniquement APPROVED → COMPLETED (clôture après réalisation)
+    if (parsed.status && parsed.status !== existing.status) {
+      if (canValidateEvent(user)) {
+        // admin : transitions libres contrôlées plus bas
+      } else if (
+        existing.status === "APPROVED" &&
+        parsed.status === "COMPLETED"
+      ) {
+        // responsable : clôture autorisée
+      } else {
+        throw new AuthorizationError(
+          403,
+          "FORBIDDEN",
+          "Seul un administrateur peut valider/refuser un événement. Un responsable peut uniquement le marquer comme réalisé après approbation.",
+        );
+      }
     }
 
     const updateData: Prisma.EventUpdateInput = {

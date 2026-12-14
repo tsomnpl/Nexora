@@ -16,6 +16,11 @@ export function isClerkConfigured(): boolean {
   return pk.startsWith("pk_") && sk.startsWith("sk_");
 }
 
+/** App publiée / hébergée par Cursor (identité Cursor déjà vérifiée en amont). */
+export function isCursorHostedApp(): boolean {
+  return Boolean(process.env.CURSOR_APP_ID?.trim());
+}
+
 export function isRodiumConfigured(): boolean {
   const key =
     process.env.RODIUM_API_KEY?.trim() ||

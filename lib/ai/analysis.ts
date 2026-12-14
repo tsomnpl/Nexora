@@ -281,13 +281,31 @@ export async function runImpactAnalysis(params: {
     computeSmartAlerts(params.user),
   ]);
 
+  // Pas de titres / références d'alertes conventionnelles vers Rodium :
+  // uniquement des agrégats par catégorie et sévérité.
+  const alertAggregates: Record<string, number> = {};
+  for (const alert of alerts) {
+    const key = `${alert.category}:${alert.severity}`;
+    alertAggregates[key] = (alertAggregates[key] ?? 0) + 1;
+  }
+
   const result = await callRodiumChat({
     model: params.model,
     messages: [
       { role: "system", content: IMPACT_ANALYSIS_SYSTEM_PROMPT },
       {
         role: "user",
-        content: `DONNÉES D'IMPACT RÉELLES (${params.periodDays} jours) :\n${JSON.stringify({ metrics, alertsSummary: alerts.slice(0, 12) }, null, 2)}`,
+        content: `DONNÉES D'IMPACT RÉELLES (${params.periodDays} jours) :\n${JSON.stringify(
+          {
+            kpis: metrics.kpis,
+            methodology: metrics.methodology,
+            charts: metrics.charts,
+            alertAggregates,
+            alertsCount: alerts.length,
+          },
+          null,
+          2,
+        )}`,
       },
     ],
   });
