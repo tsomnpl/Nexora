@@ -3,7 +3,12 @@
 ## Accès
 
 1. Connectez-vous (Clerk / identité Cursor selon l’hébergement).
-2. Votre e-mail doit figurer dans `NEXORA_ADMIN_EMAILS` (Apps → App Secrets).
+2. Votre e-mail de connexion doit figurer **exactement** dans `NEXORA_ADMIN_EMAILS`
+   (Apps → App Secrets : https://cursor.com/dashboard/apps/security/secrets ).
+   Exemple de valeur : `ddtchiwanou@gmail.com,autre@ift.tg`
+   Sans cette valeur, ou avec une faute de frappe, vous restez **Visiteur**.
+   Ce n’est **pas** un serveur d’envoi d’e-mails (SMTP) : c’est uniquement la
+   liste des comptes autorisés admin. Rechargez `/dashboard` après modification.
 3. Ouvrez `/admin`.
 
 ## Modération des activités
