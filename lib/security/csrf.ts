@@ -8,6 +8,9 @@ export function assertSameOriginWrite(request: Request): void {
     return;
   }
 
+  // Intentionnel : une requête SANS Sec-Fetch-Site n'est pas refusée
+  // (clients locaux, outils, certains proxys). On bloque uniquement les
+  // écritures explicitement marquées cross-site / same-site.
   const fetchSite = request.headers.get("sec-fetch-site")?.toLowerCase();
   if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
     throw new AuthorizationError(

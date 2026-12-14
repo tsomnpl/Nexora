@@ -24,21 +24,77 @@ export async function GET(
     const { id } = await context.params;
     const prisma = await getPrisma();
 
+    const communityMeta = await prisma.community.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        isPublic: true,
+        status: true,
+      },
+    });
+
+    if (!communityMeta) {
+      throw new AuthorizationError(404, "NOT_FOUND", "Communauté introuvable.");
+    }
+
+    if (!canViewCommunity(user, communityMeta)) {
+      throw new AuthorizationError(
+        403,
+        "FORBIDDEN",
+        "Accès refusé aux données privées d'une autre communauté.",
+      );
+    }
+
+    const canSeePrivateCommunityData =
+      isAdmin(user) ||
+      (user.role === "RESPONSABLE_COMMUNAUTE" && user.communityId === id);
+
+    // VISITEUR / lecteurs hors communauté : uniquement événements publics validés.
+    const eventsWhere = canSeePrivateCommunityData
+      ? undefined
+      : {
+          visibility: "PUBLIC" as const,
+          status: { in: ["APPROVED" as const, "COMPLETED" as const] },
+        };
+
     const community = await prisma.community.findUnique({
       where: { id },
       include: {
-        members: { orderBy: { isPrimary: "desc" } },
+        members: canSeePrivateCommunityData
+          ? { orderBy: { isPrimary: "desc" } }
+          : false,
         events: {
+          where: eventsWhere,
           orderBy: { startDate: "desc" },
-          include: {
-            _count: { select: { participants: true } },
-          },
+          ...(canSeePrivateCommunityData
+            ? {
+                include: {
+                  _count: { select: { participants: true } },
+                },
+              }
+            : {}),
         },
-        conventions: {
-          where: isAdmin(user) ? {} : { isSharedWithCommunity: true },
-          orderBy: { endDate: "asc" },
-          include: {
-            document: {
+        conventions: canSeePrivateCommunityData
+          ? {
+              where: isAdmin(user) ? {} : { isSharedWithCommunity: true },
+              orderBy: { endDate: "asc" },
+              include: {
+                document: {
+                  select: {
+                    id: true,
+                    title: true,
+                    fileName: true,
+                    mimeType: true,
+                    fileSize: true,
+                    isSharedWithCommunity: true,
+                  },
+                },
+              },
+            }
+          : false,
+        documents: canSeePrivateCommunityData
+          ? {
+              where: isAdmin(user) ? {} : { isSharedWithCommunity: true },
               select: {
                 id: true,
                 title: true,
@@ -46,36 +102,16 @@ export async function GET(
                 mimeType: true,
                 fileSize: true,
                 isSharedWithCommunity: true,
+                createdAt: true,
               },
-            },
-          },
-        },
-        documents: {
-          where: isAdmin(user) ? {} : { isSharedWithCommunity: true },
-          select: {
-            id: true,
-            title: true,
-            fileName: true,
-            mimeType: true,
-            fileSize: true,
-            isSharedWithCommunity: true,
-            createdAt: true,
-          },
-          orderBy: { createdAt: "desc" },
-        },
+              orderBy: { createdAt: "desc" },
+            }
+          : false,
       },
     });
 
     if (!community) {
       throw new AuthorizationError(404, "NOT_FOUND", "Communauté introuvable.");
-    }
-
-    if (!canViewCommunity(user, community)) {
-      throw new AuthorizationError(
-        403,
-        "FORBIDDEN",
-        "Accès refusé aux données privées d'une autre communauté.",
-      );
     }
 
     const completedEvents = community.events.filter(
@@ -89,14 +125,20 @@ export async function GET(
     return NextResponse.json({
       community: {
         ...community,
-        conventions:
-          user.role === "VISITEUR"
-            ? []
-            : community.conventions.map((conv) => ({
-                ...conv,
-                expiry: computeConventionExpiry(conv.endDate, conv.status),
-              })),
-        documents: user.role === "VISITEUR" ? [] : community.documents,
+        members: canSeePrivateCommunityData ? community.members : [],
+        conventions: canSeePrivateCommunityData
+          ? community.conventions.map((conv) => ({
+              ...conv,
+              expiry: computeConventionExpiry(conv.endDate, conv.status),
+            }))
+          : [],
+        documents: canSeePrivateCommunityData ? community.documents : [],
+        // Masque les coordonnées sensibles aux visiteurs
+        email: canSeePrivateCommunityData ? community.email : null,
+        phone: canSeePrivateCommunityData ? community.phone : null,
+        responsibleEmail: canSeePrivateCommunityData
+          ? community.responsibleEmail
+          : null,
         stats: {
           totalEvents: community.events.length,
           completedEvents: completedEvents.length,

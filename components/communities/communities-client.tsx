@@ -425,10 +425,10 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
                       }
                     >
                       {comm.status === "ACTIVE"
-                        ? "Active"
+                        ? "En activité"
                         : comm.status === "ARCHIVED"
                           ? "Archivée"
-                          : "Inactive"}
+                          : "En veille"}
                     </Badge>
                   </div>
                 </div>

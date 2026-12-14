@@ -7,6 +7,7 @@ import {
   handleApiError,
 } from "@/lib/permissions/rbac";
 import { buildCsvDocument } from "@/lib/exports/csv";
+import { DEMO_ENVIRONMENT_BANNER } from "@/lib/public/copy";
 
 export async function GET(request: Request) {
   try {
@@ -19,12 +20,14 @@ export async function GET(request: Request) {
 
     let csv = "";
     let fileName = "nexora-export.csv";
+    let includesDemo = false;
 
     if (dataset === "communities") {
       const rows = await prisma.community.findMany({
         where: isAdmin(user) ? {} : { id: user.communityId ?? "__none__" },
         orderBy: { name: "asc" },
       });
+      includesDemo = rows.some((c) => c.isDemo);
       csv = buildCsvDocument(
         [
           "Nom",
@@ -53,6 +56,7 @@ export async function GET(request: Request) {
         include: { community: { select: { name: true } } },
         orderBy: { endDate: "asc" },
       });
+      includesDemo = rows.some((c) => c.isDemo);
       csv = buildCsvDocument(
         [
           "Référence",
@@ -62,6 +66,7 @@ export async function GET(request: Request) {
           "Date Début",
           "Date Fin",
           "Partagée Communauté",
+          "Donnée Démo",
         ],
         rows.map((c) => [
           c.reference,
@@ -71,6 +76,7 @@ export async function GET(request: Request) {
           c.startDate.toISOString().slice(0, 10),
           c.endDate.toISOString().slice(0, 10),
           c.isSharedWithCommunity ? "Oui" : "Non",
+          c.isDemo ? "Oui" : "Non",
         ]),
       );
       fileName = "nexora-conventions.csv";
@@ -82,6 +88,7 @@ export async function GET(request: Request) {
         include: { community: { select: { name: true } } },
         orderBy: { startDate: "desc" },
       });
+      includesDemo = rows.some((e) => e.isDemo);
       csv = buildCsvDocument(
         [
           "Titre",
@@ -93,6 +100,7 @@ export async function GET(request: Request) {
           "Visibilité",
           "Participations Cumulées",
           "Participants Uniques Déclarés",
+          "Donnée Démo",
         ],
         rows.map((e) => [
           e.title,
@@ -104,9 +112,16 @@ export async function GET(request: Request) {
           e.visibility,
           e.participantCount,
           e.uniqueParticipantCount ?? "",
+          e.isDemo ? "Oui" : "Non",
         ]),
       );
       fileName = "nexora-evenements.csv";
+    }
+
+    if (includesDemo) {
+      const bom = csv.startsWith("\uFEFF") ? "\uFEFF" : "";
+      const body = bom ? csv.slice(1) : csv;
+      csv = `${bom}# ${DEMO_ENVIRONMENT_BANNER}\r\n${body}`;
     }
 
     return new NextResponse(csv, {

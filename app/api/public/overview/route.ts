@@ -1,78 +1,37 @@
 import { NextResponse } from "next/server";
 import { getPrisma } from "@/lib/db/prisma";
+import { loadPublicPortalData } from "@/lib/public/metrics";
+import { shortenPublicDescription } from "@/lib/public/copy";
 
 export async function GET() {
   try {
     const prisma = await getPrisma();
-    const [communities, events] = await Promise.all([
-      prisma.community.findMany({
-        where: { isPublic: true, status: { not: "ARCHIVED" } },
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          description: true,
-          domain: true,
-          location: true,
-          status: true,
-          website: true,
-          isDemo: true,
-          _count: {
-            select: {
-              events: { where: { visibility: "PUBLIC" } },
-            },
-          },
-        },
-        orderBy: { name: "asc" },
-      }),
-      prisma.event.findMany({
-        where: {
-          visibility: "PUBLIC",
-          status: { in: ["APPROVED", "COMPLETED"] },
-        },
-        select: {
-          id: true,
-          title: true,
-          slug: true,
-          description: true,
-          eventType: true,
-          location: true,
-          startDate: true,
-          endDate: true,
-          participantCount: true,
-          status: true,
-          isDemo: true,
-          community: {
-            select: { id: true, name: true, domain: true },
-          },
-        },
-        orderBy: { startDate: "desc" },
-        take: 12,
-      }),
-    ]);
-
-    const completedEvents = events.filter((e) => e.status === "COMPLETED");
-    const cumulativeParticipants = completedEvents.reduce(
-      (sum, e) => sum + e.participantCount,
-      0,
-    );
-    const domains = Array.from(new Set(communities.map((c) => c.domain)));
+    const data = await loadPublicPortalData(prisma);
 
     return NextResponse.json({
       stats: {
-        publicCommunities: communities.length,
-        activeCommunities: communities.filter((c) => c.status === "ACTIVE")
-          .length,
-        publicEventsCompleted: completedEvents.length,
-        upcomingPublicEvents: events.filter(
-          (e) => e.status === "APPROVED" && e.startDate >= new Date(),
-        ).length,
-        cumulativeParticipants,
-        domainsCount: domains.length,
+        publicCommunities: data.stats.publicCommunities,
+        eventsCompleted: data.stats.eventsCompleted,
+        eventsUpcoming: data.stats.eventsUpcoming,
+        cumulativeParticipations: data.stats.cumulativeParticipations,
+        uniqueParticipantsDeclared: data.stats.uniqueParticipantsDeclared,
+        domainsCount: data.stats.domainsCount,
+        recentListCompleted: data.stats.recentListCompleted,
+        recentListUpcoming: data.stats.recentListUpcoming,
+        recentListParticipations: data.stats.recentListParticipations,
+        scopeLabel: data.stats.scopeLabel,
       },
-      communities,
-      events,
-      hasDemoData: communities.some((c) => c.isDemo),
+      communities: data.communities.map((c) => ({
+        ...c,
+        shortDescription: shortenPublicDescription(c.description),
+      })),
+      events: data.events.map((e) => ({
+        ...e,
+        startDate: e.startDate.toISOString(),
+        endDate: e.endDate.toISOString(),
+      })),
+      hasDemoData: data.hasDemoData,
+      generatedAt: data.generatedAt.toISOString(),
     });
   } catch (error) {
     console.error("[NEXORA Public Overview]", error);

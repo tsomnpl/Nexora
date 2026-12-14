@@ -23,6 +23,12 @@ import {
   createSignedDownloadToken,
   verifySignedDownloadToken,
 } from "@/lib/security/signed-url";
+import {
+  DEMO_ENVIRONMENT_BANNER,
+  shortenPublicDescription,
+} from "@/lib/public/copy";
+import { buildCollaborationTimeline } from "@/lib/public/timeline";
+import { loadPublicPortalData } from "@/lib/public/metrics";
 
 const adminUser: AuthenticatedUser = {
   id: "u_admin",
@@ -249,5 +255,85 @@ describe("NEXORA — Intégration PostgreSQL / Prisma + Signatures + Analytics",
     expect(valid).toBe(true);
     expect(wrongUser).toBe(false);
     expect(expired).toBe(false);
+  });
+});
+
+describe("NEXORA — Portail public (cohérence & chronologie)", () => {
+  it("raccourcit les descriptions sans inventer de contenu", () => {
+    expect(shortenPublicDescription("Court")).toBe("Court");
+    const long = "A".repeat(200);
+    expect(shortenPublicDescription(long, 160).endsWith("…")).toBe(true);
+    expect(shortenPublicDescription(long, 160).length).toBeLessThanOrEqual(160);
+  });
+
+  it("expose le bandeau de démonstration unifié", () => {
+    expect(DEMO_ENVIRONMENT_BANNER).toContain("ENVIRONNEMENT DE DÉMONSTRATION");
+    expect(DEMO_ENVIRONMENT_BANNER).toContain("Institut français du Togo");
+  });
+
+  it("construit une chronologie uniquement à partir des données fournies", () => {
+    const items = buildCollaborationTimeline({
+      community: {
+        id: "c1",
+        name: "PyLomé Lab",
+        joinedAt: new Date("2025-01-01T00:00:00Z"),
+        isDemo: true,
+      },
+      events: [
+        {
+          id: "e1",
+          title: "Atelier Python",
+          startDate: new Date("2025-06-01T00:00:00Z"),
+          status: "COMPLETED",
+          visibility: "PUBLIC",
+          reportContent: "## Compte rendu",
+          isDemo: true,
+        },
+        {
+          id: "e-private",
+          title: "Réunion privée",
+          startDate: new Date("2025-07-01T00:00:00Z"),
+          status: "APPROVED",
+          visibility: "PRIVATE",
+          reportContent: null,
+          isDemo: true,
+        },
+      ],
+      conventions: [
+        {
+          id: "cv1",
+          title: "Convention partagée",
+          signatureDate: new Date("2025-02-01T00:00:00Z"),
+          status: "ACTIVE",
+          isDemo: true,
+        },
+      ],
+      linkMode: "public",
+    });
+
+    expect(items.some((i) => i.kind === "REGISTRY_JOIN")).toBe(true);
+    expect(items.some((i) => i.kind === "CONVENTION_SIGNED")).toBe(true);
+    expect(items.some((i) => i.kind === "EVENT_ORGANIZED")).toBe(true);
+    expect(items.some((i) => i.kind === "REPORT_VALIDATED")).toBe(true);
+    expect(items.some((i) => i.description.includes("Réunion privée"))).toBe(
+      false,
+    );
+  });
+
+  it("calcule des agrégats publics cohérents avec le seed (hors liste tronquée)", async () => {
+    const prisma = await getPrisma();
+    const data = await loadPublicPortalData(prisma);
+
+    expect(data.stats.publicCommunities).toBe(6);
+    expect(data.stats.eventsCompleted).toBe(9);
+    expect(data.stats.eventsUpcoming).toBe(2);
+    expect(data.stats.cumulativeParticipations).toBe(489);
+    expect(data.stats.domainsCount).toBe(6);
+    expect(
+      data.communities.reduce((sum, c) => sum + c.publicEventCount, 0),
+    ).toBe(11);
+    expect(data.stats.recentListParticipations).toBeLessThanOrEqual(
+      data.stats.cumulativeParticipations,
+    );
   });
 });

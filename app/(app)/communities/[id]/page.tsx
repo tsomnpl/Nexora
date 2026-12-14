@@ -4,6 +4,7 @@ import { getPrisma } from "@/lib/db/prisma";
 import { isAdmin, canViewCommunity } from "@/lib/permissions/rbac";
 import { computeConventionExpiry } from "@/lib/conventions/alerts";
 import { CommunityDetailClient } from "@/components/communities/community-detail-client";
+import { buildCollaborationTimeline } from "@/lib/public/timeline";
 
 export const dynamic = "force-dynamic";
 
@@ -57,9 +58,43 @@ export default async function CommunityDetailPage({
     0,
   );
 
+  const timeline = buildCollaborationTimeline({
+    community: {
+      id: community.id,
+      name: community.name,
+      joinedAt: community.joinedAt,
+      isDemo: community.isDemo,
+    },
+    events: community.events.map((e) => ({
+      id: e.id,
+      title: e.title,
+      startDate: e.startDate,
+      status: e.status,
+      visibility: e.visibility,
+      reportContent: e.reportContent,
+      isDemo: e.isDemo,
+    })),
+    conventions: community.conventions.map((c) => ({
+      id: c.id,
+      title: c.title,
+      signatureDate: c.signatureDate,
+      status: c.status,
+      isDemo: c.isDemo,
+    })),
+    linkMode: "private",
+  });
+
   return (
     <CommunityDetailClient
       isAdmin={isAdmin(user)}
+      timeline={timeline.map((item) => ({
+        id: item.id,
+        kind: item.kind,
+        title: item.title,
+        description: item.description,
+        occurredAt: item.occurredAt.toISOString(),
+        href: item.href ?? null,
+      }))}
       community={{
         id: community.id,
         name: community.name,

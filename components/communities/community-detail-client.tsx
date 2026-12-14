@@ -83,12 +83,23 @@ interface CommunityDetail {
   };
 }
 
+interface TimelineItemView {
+  id: string;
+  kind: string;
+  title: string;
+  description: string;
+  occurredAt: string;
+  href?: string | null;
+}
+
 export function CommunityDetailClient({
   community: initialCommunity,
   isAdmin,
+  timeline = [],
 }: {
   community: CommunityDetail;
   isAdmin: boolean;
+  timeline?: TimelineItemView[];
 }) {
   const router = useRouter();
   const [community, setCommunity] = useState(initialCommunity);
@@ -172,7 +183,11 @@ export function CommunityDetailClient({
                   : "border-amber-200 bg-amber-50 text-amber-700"
               }
             >
-              {community.status}
+              {community.status === "ACTIVE"
+                ? "En activité"
+                : community.status === "INACTIVE"
+                  ? "En veille"
+                  : community.status}
             </Badge>
             {community.isDemo && (
               <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800">
@@ -270,6 +285,9 @@ export function CommunityDetailClient({
             Conventions autorisées ({community.conventions.length})
           </TabsTrigger>
           <TabsTrigger value="stats">Statistiques</TabsTrigger>
+          <TabsTrigger value="timeline">
+            Chronologie ({timeline.length})
+          </TabsTrigger>
           <TabsTrigger value="documents">
             Documents ({community.documents.length})
           </TabsTrigger>
@@ -515,6 +533,45 @@ export function CommunityDetailClient({
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="timeline">
+          <Card className="border-slate-200">
+            <CardHeader>
+              <CardTitle className="text-base text-[#082B59]">
+                Chronologie des collaborations
+              </CardTitle>
+              <CardDescription>
+                Jalons issus des enregistrements PostgreSQL autorisés pour votre
+                rôle (intégration, conventions partagées, événements, comptes
+                rendus validés).
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {timeline.length === 0 ? (
+                <p className="py-8 text-center text-sm text-slate-500">
+                  Aucun jalon documenté pour le moment.
+                </p>
+              ) : (
+                <ol className="relative ml-2 space-y-0 border-l border-[#D8E0EA]">
+                  {timeline.map((item) => (
+                    <li key={item.id} className="relative pb-5 pl-6 last:pb-0">
+                      <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 bg-[#00C6D7]" />
+                      <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#164E8A]">
+                        {item.title}
+                      </div>
+                      <div className="text-xs tabular-nums text-[#64748B]">
+                        {item.occurredAt.slice(0, 10)}
+                      </div>
+                      <p className="text-sm font-semibold text-[#082B59]">
+                        {item.description}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="documents">

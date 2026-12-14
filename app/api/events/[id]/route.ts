@@ -49,8 +49,9 @@ export async function GET(
       throw new AuthorizationError(404, "NOT_FOUND", "Événement introuvable.");
     }
 
+    const manager = canManageEvent(user, event);
     if (
-      !canManageEvent(user, event) &&
+      !manager &&
       !(event.visibility === "PUBLIC" && ["APPROVED", "COMPLETED"].includes(event.status))
     ) {
       throw new AuthorizationError(
@@ -60,7 +61,17 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({ event });
+    // Les listes de participants restent réservées aux gestionnaires autorisés.
+    const { participants, documents, ...publicSafe } = event;
+    return NextResponse.json({
+      event: manager
+        ? event
+        : {
+            ...publicSafe,
+            participants: [],
+            documents: [],
+          },
+    });
   } catch (error) {
     return handleApiError(error);
   }

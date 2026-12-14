@@ -7,6 +7,7 @@ const PUBLIC_PATTERNS = [
   /^\/sign-in(\/.*)?$/,
   /^\/sign-up(\/.*)?$/,
   /^\/legal\/.*$/,
+  /^\/public(\/.*)?$/,
   /^\/api\/public\/.*$/,
   /^\/api\/webhooks\/clerk(\/.*)?$/,
   /^\/api\/health(\/.*)?$/,

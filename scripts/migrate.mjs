@@ -30,7 +30,15 @@ try {
       (r) => r.name,
     ),
   );
+  const seedEnabled = process.env.NEXORA_SEED_DEMO === "true";
   for (const file of files.filter((f) => !done.has(f))) {
+    const isSeedFile = /seed/i.test(file);
+    if (isSeedFile && !seedEnabled) {
+      console.log(
+        `migrate: skipped ${file} (set NEXORA_SEED_DEMO=true to apply demo seed)`,
+      );
+      continue;
+    }
     await client.query("begin");
     try {
       await client.query(await readFile(`migrations/${file}`, "utf8"));
