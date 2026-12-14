@@ -59,13 +59,13 @@ export default async function SignInPage() {
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-slate-600">
               <p>
-                Vous êtes déjà authentifié via Cursor sur cette app privée.
-                Ouvrez directement le tableau de bord institutionnel.
+                Votre session est déjà active. Ouvrez votre espace NEXORA ou
+                retournez au portail public.
               </p>
               <div className="flex flex-col gap-2 pt-2">
                 <Link href="/dashboard">
                   <Button className="w-full bg-[#082B59] hover:bg-[#164E8A] text-white">
-                    Accéder au tableau de bord
+                    Accéder à mon espace
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
@@ -88,22 +88,19 @@ export default async function SignInPage() {
           <Card className="w-full max-w-md border-[#D8E0EA]">
             <CardHeader>
               <CardTitle className="text-[#082B59]">
-                Connexion — Configuration Clerk requise
+                Connexion temporairement simplifiée
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-slate-600">
               <p>
-                L&apos;intégration officielle <strong>Clerk</strong> est prête.
-                Pour activer l&apos;écran de connexion multi-comptes, liez{" "}
-                <code className="rounded-[4px] bg-[#F3F6FA] border border-[#D8E0EA] px-1.5 py-0.5 text-xs">
-                  CLERK_SECRET_KEY
-                </code>{" "}
-                dans Apps → App Secrets.
+                L&apos;écran de connexion multi-comptes n&apos;est pas encore
+                activé sur cet environnement. Vous pouvez ouvrir votre espace
+                NEXORA directement, ou revenir au portail public.
               </p>
               <div className="flex flex-col gap-2 pt-2">
                 <Link href="/dashboard">
                   <Button className="w-full bg-[#082B59] hover:bg-[#164E8A] text-white">
-                    Accéder au tableau de bord
+                    Accéder à mon espace
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>

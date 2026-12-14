@@ -20,14 +20,14 @@ const SUPPORT_FAQ: Array<{ id: string; keywords: string[]; question: string; ans
     keywords: ["connexion", "connecter", "login", "clerk", "compte", "mot de passe", "sign-in"],
     question: "Je n’arrive pas à me connecter",
     answer:
-      "1) Ouvrez « Connexion » puis utilisez Clerk (e-mail / SSO).\n2) Vérifiez que CLERK_SECRET_KEY est bien liée côté Apps → App Secrets.\n3) Sur l’app privée Cursor, vous êtes déjà authentifié : utilisez « Accéder au tableau de bord » si Clerk n’est pas encore actif.\n4) Sans domaine custom, les redirections Clerk doivent autoriser l’URL de l’app (apps.grok.bot).",
+      "1) Cliquez sur « Connexion » puis utilisez votre e-mail / SSO.\n2) Sur l’app privée NEXORA, votre session peut déjà être active : ouvrez « Mon espace ».\n3) Si le problème continue, contactez l’équipe Institut pour vérifier votre compte.",
   },
   {
     id: "roles",
     keywords: ["rôle", "role", "permission", "admin", "responsable", "visiteur", "accès refusé", "403"],
     question: "Pourquoi je n’ai pas accès à une page ?",
     answer:
-      "NEXORA applique un RBAC serveur :\n• ADMIN_INSTITUT : tout le pilotage, conventions, utilisateurs, audit, IA globale.\n• RESPONSABLE_COMMUNAUTE : uniquement sa communauté (événements, participants, docs partagés).\n• VISITEUR : portail public seulement.\nUn responsable ne peut jamais ouvrir les données d’une autre communauté en changeant l’ID dans l’URL.",
+      "Les accès dépendent de votre rôle :\n• Administrateur Institut : pilotage complet.\n• Responsable de communauté : uniquement sa communauté.\n• Visiteur : portail public, inscriptions et propositions d’activités.\nSi vous pensez devoir être responsable ou admin, contactez l’équipe NEXORA.",
   },
   {
     id: "demo",
@@ -41,21 +41,21 @@ const SUPPORT_FAQ: Array<{ id: string; keywords: string[]; question: string; ans
     keywords: ["événement", "evenement", "valider", "proposer", "calendrier", "compte rendu"],
     question: "Comment gérer un événement ?",
     answer:
-      "1) Responsable : créez une proposition depuis « Mes événements ».\n2) Admin : valide (APPROVED) ou refuse.\n3) Après réalisation, passez en COMPLETED et renseignez participations / compte rendu.\n4) Les brouillons IA (Rodium) doivent être relu et validés avant enregistrement.",
+      "1) Responsable : créez une proposition depuis « Mes événements » ou « Proposer une activité ».\n2) L’administrateur valide ou refuse la proposition.\n3) Après réalisation, passez le statut en terminé et renseignez participations / compte rendu.\n4) Les brouillons d’assistance IA doivent être relus et validés avant enregistrement.",
   },
   {
     id: "conventions",
     keywords: ["convention", "contrat", "échéance", "document", "téléchargement", "pdf privé"],
     question: "Où sont les conventions ?",
     answer:
-      "Les conventions sont strictement privées (admin). Les responsables ne voient que les documents explicitement partagés. Les téléchargements passent par une URL signée à durée limitée. Aucune convention n’apparaît sur le portail public.",
+      "Les conventions sont strictement privées (admin). Les responsables ne voient que les documents explicitement partagés. Aucune convention n’apparaît sur le portail public.",
   },
   {
     id: "rodium",
     keywords: ["rodium", "ia", "assistant", "intelligence", "clé", "api", "chat"],
     question: "L’IA ne répond pas",
     answer:
-      "1) Vérifiez que RODIUM_API_KEY est liée (Apps → App Secrets).\n2) Ouvrez « Intelligence IA » (admin) : le badge doit indiquer Rodium connecté.\n3) NEXORA ne fabrique jamais de réponse fictive : sans clé, l’API renvoie une erreur honnête.\n4) Pour l’aide pratique (ce module), des réponses FAQ fonctionnent même si Rodium est indisponible.",
+      "1) L’assistant institutionnel est réservé aux administrateurs (et à certaines analyses responsables).\n2) Les fiches d’aide de ce module restent disponibles même si l’assistant avancé est indisponible.\n3) NEXORA n’invente jamais de chiffres : sans service IA, une erreur claire est affichée.",
   },
   {
     id: "exports",

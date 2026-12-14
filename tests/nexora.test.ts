@@ -404,6 +404,7 @@ describe("NEXORA — Portail public (cohérence & chronologie)", () => {
     const hits = matchSupportFaq("Je n’arrive pas à me connecter avec Clerk");
     expect(hits.length).toBeGreaterThan(0);
     expect(hits[0]?.id).toBe("login");
-    expect(hits[0]?.answer.toLowerCase()).toContain("clerk");
+    expect(hits[0]?.answer.toLowerCase()).toContain("mon espace");
   });
 });
+

@@ -48,18 +48,18 @@ export default async function DashboardPage() {
             <div className="flex flex-wrap gap-2 pt-2">
               <Link href="/">
                 <Button variant="outline" className="rounded-[6px]">
-                  Portail public
+                  Retour au portail public
                 </Button>
               </Link>
-              <Link href="/proposer">
+              <Link href="/settings">
                 <Button className="bg-[#082B59] hover:bg-[#164E8A] text-white rounded-[6px]">
-                  Proposer une activité
+                  Voir mes paramètres
                   <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Button>
               </Link>
-              <Link href="/evenements">
+              <Link href="/proposer">
                 <Button variant="ghost" className="text-[#082B59]">
-                  Voir les événements
+                  Proposer une activité
                 </Button>
               </Link>
             </div>

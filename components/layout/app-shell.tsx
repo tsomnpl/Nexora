@@ -65,7 +65,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/participants": "Participants & déclarations",
   "/impact": "Mesure d'impact",
   "/reports": "Rapports institutionnels",
-  "/assistant": "Intelligence artificielle — Rodium.AI",
+  "/assistant": "Assistant institutionnel",
   "/aide": "Aide & problèmes",
   "/notifications": "Centre de notifications",
   "/users": "Utilisateurs & permissions",
@@ -439,27 +439,27 @@ export function AppShell({
           </div>
         </header>
 
-        {/* Bandeau rectangulaire discret en mode aperçu / identité Cursor */}
+        {/* Bandeau discret — résumé humain, sans jargon technique */}
         {(!clerkConfigured || user.authProvider === "cursor-preview") && (
           <div className="border-b border-[#D8E0EA] bg-white px-4 py-2 text-xs text-slate-700 lg:px-6 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 bg-[#00C6D7] shrink-0" />
               <span>
                 <strong className="font-semibold text-[#082B59]">
-                  {user.authProvider === "cursor-preview"
-                    ? "Session Cursor :"
-                    : "Mode aperçu fonctionnel :"}
+                  Connecté :
                 </strong>{" "}
-                {user.authProvider === "cursor-preview"
-                  ? "identité Cursor active — accès pilotage institutionnel."
-                  : "les permissions RBAC serveur et PostgreSQL sont actifs."}
+                {isAdmin
+                  ? "espace administrateur Institut."
+                  : isResponsable
+                    ? `espace responsable${user.communityName ? ` — ${user.communityName}` : ""}.`
+                    : "compte visiteur — portail public et propositions d’activités."}
               </span>
             </div>
-            {user.communityName && (
+            {user.communityName && isResponsable ? (
               <span className="rounded-[4px] border border-[#D8E0EA] bg-[#F3F6FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#082B59]">
-                Périmètre isolé : {user.communityName}
+                {user.communityName}
               </span>
-            )}
+            ) : null}
           </div>
         )}
 

@@ -71,7 +71,7 @@ export function SettingsClient({
     if (res.ok) {
       const { consent } = await res.json();
       setConsents((prev) => [consent, ...prev]);
-      setSavedNotice("Préférence de consentement enregistrée et horodatée dans PostgreSQL.");
+      setSavedNotice("Préférence de consentement enregistrée.");
     }
   }
 
@@ -185,23 +185,27 @@ export function SettingsClient({
             />
           </div>
 
-          <div className="flex items-center justify-between rounded-lg border border-slate-200 p-4">
-            <div>
-              <div className="font-medium text-sm text-slate-900">
-                Assistance rédactionnelle via Rodium.AI (données agrégées uniquement)
+          {isAdmin || userRole === "RESPONSABLE_COMMUNAUTE" ? (
+            <div className="flex items-center justify-between rounded-lg border border-slate-200 p-4">
+              <div>
+                <div className="font-medium text-sm text-slate-900">
+                  Assistance rédactionnelle (données agrégées uniquement)
+                </div>
+                <div className="text-xs text-slate-500">
+                  Autorise l&apos;envoi de résumés non nominatifs vers
+                  l&apos;assistant institutionnel, uniquement sur votre action
+                  explicite.
+                </div>
               </div>
-              <div className="text-xs text-slate-500">
-                Autorise l&apos;envoi de résumés non nominatifs vers Rodium.AI sur votre action explicite.
-              </div>
+              <Switch
+                checked={aiConsent}
+                onCheckedChange={(v) => {
+                  setAiConsent(v);
+                  saveConsent("AI_ASSISTANCE_RODIUM", v);
+                }}
+              />
             </div>
-            <Switch
-              checked={aiConsent}
-              onCheckedChange={(v) => {
-                setAiConsent(v);
-                saveConsent("AI_ASSISTANCE_RODIUM", v);
-              }}
-            />
-          </div>
+          ) : null}
 
           {savedNotice && (
             <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">

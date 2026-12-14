@@ -112,16 +112,17 @@ export function SupportChatClient({
         </div>
         <p className="text-sm text-[#64748B] max-w-2xl">
           Posez une question sur l’usage de NEXORA (connexion, rôles,
-          événements, exports, IA). Les réponses FAQ restent locales ; Rodium.AI
-          enrichit les cas ouverts sans accéder aux conventions confidentielles.
+          événements, exports). Les fiches d’aide restent disponibles hors ligne ;
+          l’assistant peut reformuler les réponses sans accéder aux documents
+          confidentiels.
         </p>
       </div>
 
       <Alert className="rounded-[6px] border-[#D8E0EA] bg-[#F3F6FA]">
         <AlertDescription className="text-xs text-[#475569]">
           {rodiumConfigured
-            ? "Rodium.AI est configuré : l’assistant peut reformuler les réponses d’aide."
-            : "Rodium.AI non détecté ici : les fiches FAQ locales restent disponibles."}
+            ? "Assistant enrichi disponible : les réponses d’aide peuvent être reformulées."
+            : "Mode fiches d’aide locales : l’assistant avancé n’est pas nécessaire pour ces réponses."}
         </AlertDescription>
       </Alert>
 

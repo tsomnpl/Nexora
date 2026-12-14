@@ -226,9 +226,15 @@ export default async function PublicLandingPage() {
               <Link href="/legal/terms" className="hover:text-[#082B59]">
                 Conditions
               </Link>
-              <Link href="/sign-in" className="hover:text-[#082B59]">
-                Connexion
-              </Link>
+              {viewer ? (
+                <Link href="/dashboard" className="hover:text-[#082B59]">
+                  Mon espace
+                </Link>
+              ) : (
+                <Link href="/sign-in" className="hover:text-[#082B59]">
+                  Connexion
+                </Link>
+              )}
             </div>
           </div>
         </div>

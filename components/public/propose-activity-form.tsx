@@ -23,6 +23,27 @@ type RoomOpt = {
   venueAddress: string;
 };
 
+function FieldLabel({
+  htmlFor,
+  children,
+}: {
+  htmlFor?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label
+      htmlFor={htmlFor}
+      className="block text-xs font-semibold uppercase tracking-[0.06em] text-[#64748B]"
+    >
+      {children}
+    </label>
+  );
+}
+
+function roomLabel(r: RoomOpt) {
+  return `${r.name} — ${r.venueName}`;
+}
+
 export function ProposeActivityForm({
   communities,
   rooms,
@@ -135,151 +156,224 @@ export function ProposeActivityForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 border border-[#D8E0EA] p-6">
-      <Input
-        required
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="Titre de l'activité *"
-        className="rounded-[6px]"
-      />
-      <Textarea
-        required
-        rows={5}
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        placeholder="Description complète *"
-        className="rounded-[6px]"
-      />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Select value={eventType} onValueChange={setEventType}>
+    <form onSubmit={onSubmit} className="space-y-6 border border-[#D8E0EA] p-6">
+      <div className="space-y-2">
+        <FieldLabel htmlFor="prop-title">Titre de l&apos;activité</FieldLabel>
+        <Input
+          id="prop-title"
+          required
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Ex. Atelier Python pour débutants"
+          className="rounded-[6px]"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <FieldLabel htmlFor="prop-desc">Description</FieldLabel>
+        <Textarea
+          id="prop-desc"
+          required
+          rows={5}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Présentez le contenu, le public et le déroulé…"
+          className="rounded-[6px]"
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2 min-w-0">
+          <FieldLabel>Type d&apos;activité</FieldLabel>
+          <Select value={eventType} onValueChange={setEventType}>
+            <SelectTrigger className="w-full rounded-[6px]">
+              <SelectValue placeholder="Choisir un type" />
+            </SelectTrigger>
+            <SelectContent className="min-w-[18rem]">
+              {ACTIVITY_TYPES.map((t) => (
+                <SelectItem key={t} value={t}>
+                  {t}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-2 min-w-0">
+          <FieldLabel>Communauté organisatrice</FieldLabel>
+          <Select value={communityId} onValueChange={setCommunityId}>
+            <SelectTrigger className="w-full rounded-[6px]">
+              <SelectValue placeholder="Choisir une communauté" />
+            </SelectTrigger>
+            <SelectContent className="min-w-[22rem]">
+              {communities.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <FieldLabel>Lieu / salle</FieldLabel>
+        <Select value={roomId} onValueChange={setRoomId}>
           <SelectTrigger className="w-full rounded-[6px]">
-            <SelectValue placeholder="Type *" />
+            <SelectValue placeholder="Choisir un lieu" />
           </SelectTrigger>
-          <SelectContent className="min-w-[18rem]">
-            {ACTIVITY_TYPES.map((t) => (
-              <SelectItem key={t} value={t}>
-                {t}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={communityId} onValueChange={setCommunityId}>
-          <SelectTrigger className="w-full rounded-[6px]">
-            <SelectValue placeholder="Communauté *" />
-          </SelectTrigger>
-          <SelectContent className="min-w-[22rem]">
-            {communities.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {c.name}
+          <SelectContent className="min-w-[28rem]">
+            <SelectItem value="none">Lieu externe / à préciser</SelectItem>
+            {rooms.map((r) => (
+              <SelectItem key={r.id} value={r.id}>
+                {roomLabel(r)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
-      <Select value={roomId} onValueChange={setRoomId}>
-        <SelectTrigger className="w-full rounded-[6px]">
-          <SelectValue placeholder="Salle / espace" />
-        </SelectTrigger>
-        <SelectContent className="min-w-[24rem]">
-          <SelectItem value="none">Lieu externe / à préciser</SelectItem>
-          {rooms.map((r) => (
-            <SelectItem key={r.id} value={r.id}>
-              {r.name} · {r.venueName}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-xs text-[#64748B] space-y-1">
-          Début *
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <FieldLabel htmlFor="prop-start">Début</FieldLabel>
           <Input
+            id="prop-start"
             required
             type="datetime-local"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
             className="rounded-[6px]"
           />
-        </label>
-        <label className="text-xs text-[#64748B] space-y-1">
-          Fin *
+        </div>
+        <div className="space-y-2">
+          <FieldLabel htmlFor="prop-end">Fin</FieldLabel>
           <Input
+            id="prop-end"
             required
             type="datetime-local"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}
             className="rounded-[6px]"
           />
-        </label>
+        </div>
       </div>
-      <Input
-        required
-        value={contactName}
-        onChange={(e) => setContactName(e.target.value)}
-        placeholder="Nom du responsable *"
-        className="rounded-[6px]"
-      />
-      <Input
-        required
-        type="email"
-        value={contactEmail}
-        onChange={(e) => setContactEmail(e.target.value)}
-        placeholder="Contact e-mail *"
-        className="rounded-[6px]"
-      />
-      <Input
-        value={contactPhone}
-        onChange={(e) => setContactPhone(e.target.value)}
-        placeholder="Téléphone"
-        className="rounded-[6px]"
-      />
-      <Textarea
-        value={participationConditions}
-        onChange={(e) => setParticipationConditions(e.target.value)}
-        placeholder="Conditions de participation"
-        className="rounded-[6px]"
-      />
-      <Textarea
-        value={program}
-        onChange={(e) => setProgram(e.target.value)}
-        placeholder="Programme (facultatif)"
-        className="rounded-[6px]"
-      />
-      <Textarea
-        value={objectives}
-        onChange={(e) => setObjectives(e.target.value)}
-        placeholder="Objectifs"
-        className="rounded-[6px]"
-      />
-      <div className="grid gap-3 sm:grid-cols-2">
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <FieldLabel htmlFor="prop-contact">Nom du responsable</FieldLabel>
+          <Input
+            id="prop-contact"
+            required
+            value={contactName}
+            onChange={(e) => setContactName(e.target.value)}
+            className="rounded-[6px]"
+          />
+        </div>
+        <div className="space-y-2">
+          <FieldLabel htmlFor="prop-email">E-mail de contact</FieldLabel>
+          <Input
+            id="prop-email"
+            required
+            type="email"
+            value={contactEmail}
+            onChange={(e) => setContactEmail(e.target.value)}
+            className="rounded-[6px]"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <FieldLabel htmlFor="prop-phone">Téléphone (facultatif)</FieldLabel>
         <Input
-          type="number"
-          min={1}
-          value={capacity}
-          onChange={(e) => setCapacity(e.target.value)}
-          placeholder="Capacité max."
-          className="rounded-[6px]"
-        />
-        <Input
-          type="datetime-local"
-          value={registrationDeadline}
-          onChange={(e) => setRegistrationDeadline(e.target.value)}
-          placeholder="Date limite d'inscription"
+          id="prop-phone"
+          value={contactPhone}
+          onChange={(e) => setContactPhone(e.target.value)}
           className="rounded-[6px]"
         />
       </div>
-      <Input
-        value={externalRegistrationUrl}
-        onChange={(e) => setExternalRegistrationUrl(e.target.value)}
-        placeholder="Lien d'inscription externe (https://…)"
-        className="rounded-[6px]"
-      />
-      <Input
-        value={posterUrl}
-        onChange={(e) => setPosterUrl(e.target.value)}
-        placeholder="URL de l'affiche (https://…)"
-        className="rounded-[6px]"
-      />
+
+      <div className="space-y-2">
+        <FieldLabel htmlFor="prop-conditions">
+          Conditions de participation
+        </FieldLabel>
+        <Textarea
+          id="prop-conditions"
+          value={participationConditions}
+          onChange={(e) => setParticipationConditions(e.target.value)}
+          placeholder="Prérequis, matériel, inscription…"
+          className="rounded-[6px]"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <FieldLabel htmlFor="prop-program">Programme (facultatif)</FieldLabel>
+        <Textarea
+          id="prop-program"
+          value={program}
+          onChange={(e) => setProgram(e.target.value)}
+          className="rounded-[6px]"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <FieldLabel htmlFor="prop-objectives">Objectifs</FieldLabel>
+        <Textarea
+          id="prop-objectives"
+          value={objectives}
+          onChange={(e) => setObjectives(e.target.value)}
+          className="rounded-[6px]"
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <FieldLabel htmlFor="prop-capacity">Capacité max.</FieldLabel>
+          <Input
+            id="prop-capacity"
+            type="number"
+            min={1}
+            value={capacity}
+            onChange={(e) => setCapacity(e.target.value)}
+            className="rounded-[6px]"
+          />
+        </div>
+        <div className="space-y-2">
+          <FieldLabel htmlFor="prop-deadline">
+            Date limite d&apos;inscription
+          </FieldLabel>
+          <Input
+            id="prop-deadline"
+            type="datetime-local"
+            value={registrationDeadline}
+            onChange={(e) => setRegistrationDeadline(e.target.value)}
+            className="rounded-[6px]"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <FieldLabel htmlFor="prop-ext-url">
+          Lien d&apos;inscription externe (facultatif)
+        </FieldLabel>
+        <Input
+          id="prop-ext-url"
+          value={externalRegistrationUrl}
+          onChange={(e) => setExternalRegistrationUrl(e.target.value)}
+          placeholder="https://…"
+          className="rounded-[6px]"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <FieldLabel htmlFor="prop-poster">URL de l&apos;affiche (facultatif)</FieldLabel>
+        <Input
+          id="prop-poster"
+          value={posterUrl}
+          onChange={(e) => setPosterUrl(e.target.value)}
+          placeholder="https://…"
+          className="rounded-[6px]"
+        />
+      </div>
+
       {error ? <p className="text-sm text-red-700">{error}</p> : null}
       <Button
         type="submit"

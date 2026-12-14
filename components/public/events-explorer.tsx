@@ -106,7 +106,7 @@ export function EventsExplorer({
             <SelectItem value="all">Toutes les salles</SelectItem>
             {rooms.map((r) => (
               <SelectItem key={r.id} value={r.id}>
-                {r.name} · {r.venueName}
+                {r.name} — {r.venueName}
               </SelectItem>
             ))}
           </SelectContent>
