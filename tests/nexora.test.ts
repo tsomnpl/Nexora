@@ -36,6 +36,8 @@ import {
   shouldGrantAdminRole,
 } from "@/lib/auth/admin-emails";
 import { isAdmin } from "@/lib/permissions/rbac";
+import { isPubliclyListedEvent } from "@/lib/events/constants";
+import { makeConfirmationCode } from "@/lib/events/registrations";
 
 const adminUser: AuthenticatedUser = {
   id: "u_admin",
@@ -143,6 +145,26 @@ describe("NEXORA — Couche centrale de permissions RBAC", () => {
     expect(canUseAIFeature(respA, "EVENT_REPORT", "comm_pylome_demo")).toBe(true);
     expect(canUseAIFeature(respA, "EVENT_REPORT", "comm_cloud_demo")).toBe(false);
     expect(canUseAIFeature(visitor, "EVENT_REPORT", "comm_pylome_demo")).toBe(false);
+  });
+});
+
+describe("NEXORA — Portail public événements / inscriptions", () => {
+  it("n'affiche publiquement que APPROVED/COMPLETED + PUBLIC", () => {
+    expect(
+      isPubliclyListedEvent({ status: "APPROVED", visibility: "PUBLIC" }),
+    ).toBe(true);
+    expect(
+      isPubliclyListedEvent({ status: "PROPOSE", visibility: "PUBLIC" }),
+    ).toBe(false);
+    expect(
+      isPubliclyListedEvent({ status: "APPROVED", visibility: "PRIVATE" }),
+    ).toBe(false);
+  });
+
+  it("génère un code de confirmation d'inscription", () => {
+    const code = makeConfirmationCode();
+    expect(code.startsWith("NX-")).toBe(true);
+    expect(code.length).toBeGreaterThan(6);
   });
 });
 

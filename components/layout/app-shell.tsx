@@ -71,6 +71,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/users": "Utilisateurs & permissions",
   "/audit": "Journal d'activité",
   "/settings": "Paramètres & conformité",
+  "/admin": "Administration",
 };
 
 const ROLE_LABELS: Record<string, string> = {
@@ -100,14 +101,17 @@ export function AppShell({
 
   const navItems: NavItem[] = isAdmin
     ? [
+        { href: "/admin", label: "Admin", icon: ShieldCheck },
         { href: "/dashboard", label: "Vue d'ensemble", icon: LayoutDashboard },
         { href: "/communities", label: "Communautés", icon: Users },
         { href: "/events", label: "Événements", icon: CalendarDays },
+        { href: "/admin/registrations", label: "Inscriptions", icon: UserCheck },
+        { href: "/admin/venues", label: "Lieux & salles", icon: Globe },
         { href: "/conventions", label: "Conventions", icon: FileCheck2 },
         { href: "/participants", label: "Participants", icon: UserCheck },
         { href: "/impact", label: "Impact", icon: TrendingUp },
         { href: "/reports", label: "Rapports", icon: FileBarChart2 },
-        { href: "/assistant", label: "Intelligence IA", icon: Sparkles },
+        { href: "/assistant", label: "Assistant", icon: Sparkles },
         { href: "/aide", label: "Aide", icon: LifeBuoy },
         {
           href: "/notifications",

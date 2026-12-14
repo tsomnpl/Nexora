@@ -132,6 +132,11 @@ export async function POST(request: Request) {
     // Un responsable propose toujours un événement au statut PROPOSE
     const initialStatus = isAdmin(user) ? body.status : "PROPOSE";
 
+    const publishedAt =
+      initialStatus === "APPROVED" && body.visibility === "PUBLIC"
+        ? new Date()
+        : null;
+
     const created = await prisma.event.create({
       data: {
         title: body.title,
@@ -140,9 +145,22 @@ export async function POST(request: Request) {
         communityId: community.id,
         eventType: body.eventType,
         location: body.location,
+        venueId: body.venueId || null,
+        roomId: body.roomId || null,
         startDate,
         endDate,
         objectives: body.objectives,
+        program: body.program || null,
+        participationConditions: body.participationConditions || null,
+        capacity: body.capacity ?? null,
+        registrationDeadline: body.registrationDeadline
+          ? new Date(body.registrationDeadline)
+          : null,
+        externalRegistrationUrl: body.externalRegistrationUrl || null,
+        posterUrl: body.posterUrl || null,
+        contactName: body.contactName || null,
+        contactEmail: body.contactEmail || null,
+        contactPhone: body.contactPhone || null,
         results: body.results || null,
         difficulties: body.difficulties || null,
         recommendations: body.recommendations || null,
@@ -151,6 +169,7 @@ export async function POST(request: Request) {
         status: initialStatus,
         visibility: body.visibility,
         reportContent: body.reportContent || null,
+        publishedAt,
         createdById: user.id,
         isDemo: false,
       },
@@ -166,7 +185,7 @@ export async function POST(request: Request) {
         category: "EVENT_PROPOSAL",
         title: `Nouvelle proposition d'événement : ${created.title}`,
         message: `${community.name} a proposé un événement prévu le ${startDate.toISOString().slice(0, 10)}.`,
-        resourceUrl: "/events",
+        resourceUrl: "/admin/events",
       });
     }
 

@@ -22,8 +22,21 @@ enum CommunityStatus {
 enum EventStatus {
   PROPOSE
   APPROVED
+  REJECTED
   COMPLETED
   CANCELLED
+}
+
+enum RegistrationStatus {
+  CONFIRMED
+  CANCELLED
+  WAITLIST
+  ATTENDED
+}
+
+enum VenueKind {
+  INSTITUT
+  EXTERNAL
 }
 
 enum EventVisibility {
@@ -50,6 +63,10 @@ enum NotificationCategory {
   EVENT_PROPOSAL
   EVENT_APPROVED
   EVENT_REJECTED
+  EVENT_NEEDS_CHANGES
+  EVENT_PUBLISHED
+  EVENT_REGISTRATION
+  EVENT_CANCELLED
   CONVENTION_EXPIRING
   CONVENTION_EXPIRED
   MISSING_REPORT
@@ -149,6 +166,57 @@ model CommunityMember {
   @@index([communityId])
 }
 
+model Venue {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  kind        VenueKind @default(INSTITUT)
+  address     String
+  city        String    @default("Lomé")
+  country     String    @default("Togo")
+  description String    @default("")
+  phone       String?
+  email       String?
+  website     String?
+  mapUrl      String?
+  accessInfo  String?
+  openingHours String?
+  photoUrl    String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  rooms  Room[]
+  events Event[]
+
+  @@index([kind])
+  @@index([isActive])
+}
+
+model Room {
+  id                 String   @id @default(cuid())
+  venueId            String
+  venue              Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  name               String
+  slug               String
+  category           String   @default("Salle")
+  description        String   @default("")
+  capacity           Int?
+  equipment          String   @default("")
+  accessibilityNotes String?
+  usageConditions    String?
+  photoUrl           String?
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  events Event[]
+
+  @@unique([venueId, slug])
+  @@index([venueId])
+  @@index([isActive])
+}
+
 model Event {
   id                     String          @id @default(cuid())
   title                  String
@@ -158,9 +226,25 @@ model Event {
   community              Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
   eventType              String
   location               String
+  venueId                String?
+  venue                  Venue?          @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  roomId                 String?
+  room                   Room?           @relation(fields: [roomId], references: [id], onDelete: SetNull)
   startDate              DateTime
   endDate                DateTime
   objectives             String
+  program                String?
+  participationConditions String?
+  capacity               Int?
+  registrationDeadline   DateTime?
+  externalRegistrationUrl String?
+  posterUrl              String?
+  contactName            String?
+  contactEmail           String?
+  contactPhone           String?
+  rejectionReason        String?
+  moderationNote         String?
+  publishedAt            DateTime?
   results                String?
   difficulties           String?
   recommendations        String?
@@ -177,6 +261,7 @@ model Event {
   updatedAt              DateTime        @updatedAt
 
   participants  EventParticipant[]
+  registrations EventRegistration[]
   documents     Document[]
   impactMetrics ImpactMetric[]
   reports       Report[]
@@ -187,6 +272,32 @@ model Event {
   @@index([visibility])
   @@index([startDate])
   @@index([eventType])
+  @@index([venueId])
+  @@index([roomId])
+  @@index([publishedAt])
+}
+
+model EventRegistration {
+  id               String             @id @default(cuid())
+  eventId          String
+  event            Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  confirmationCode String             @unique
+  fullName         String
+  email            String
+  phone            String?
+  organization     String?
+  consentAccepted  Boolean            @default(false)
+  status           RegistrationStatus @default(CONFIRMED)
+  notes            String?
+  cancelledAt      DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@unique([eventId, email])
+  @@index([eventId])
+  @@index([email])
+  @@index([status])
+  @@index([createdAt])
 }
 
 model EventParticipant {

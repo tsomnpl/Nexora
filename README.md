@@ -126,7 +126,18 @@ npm run build
 
 ---
 
-## 7. Parcours de démonstration recommandé pour le jury (3 à 5 min)
+## 7. Portail public & administration
+
+- **Public (sans compte)** : `/`, `/evenements`, `/communautes`, `/institut`, fiches `/public/events/[id]` (inscription), `/public/communities/[id]`.
+- **Proposer une activité** : `/proposer` (connexion requise) → statut `PROPOSE` → validation admin → publication (`APPROVED` + `PUBLIC`).
+- **Admin** : `/admin` (dashboard), `/admin/events` → `/events`, `/admin/users` → `/users`, `/admin/registrations`, `/admin/venues`.
+- **Allowlist admin** : `NEXORA_ADMIN_EMAILS` (emails séparés par virgule).
+
+Vocabulaire produit ↔ code : *en attente* = `PROPOSE`, *publié* = `APPROVED` + `visibility=PUBLIC`, *refusé* = `REJECTED`.
+
+---
+
+## 8. Parcours de démonstration recommandé pour le jury (3 à 5 min)
 
 1. **Portail public (`/`)** : montrer la vitrine institutionnelle, les chiffres en direct et l'absence totale de données confidentielles.
 2. **Tableau de bord (`/dashboard`)** : montrer les 6 graphiques Recharts, le filtre par période/communauté et les alertes déterministes (conventions à 20 j / 45 j, compte rendu manquant).

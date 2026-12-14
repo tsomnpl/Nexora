@@ -2,12 +2,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getPrisma } from "@/lib/db/prisma";
-import { NexoraLogo } from "@/components/brand/nexora-logo";
+import { getPublicEventById } from "@/lib/public/events-query";
+import { PublicSiteHeader } from "@/components/public/site-header";
+import { EventRegistrationForm } from "@/components/public/event-registration-form";
 import { Button } from "@/components/ui/button";
-import { DemoEnvironmentBanner } from "@/components/public/demo-banner";
 import { formatPublicDateFr } from "@/lib/public/format";
 
 export const dynamic = "force-dynamic";
+
+function formatTime(d: Date) {
+  return d.toLocaleTimeString("fr-FR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Africa/Lome",
+  });
+}
 
 export default async function PublicEventDetailPage({
   params,
@@ -16,85 +25,53 @@ export default async function PublicEventDetailPage({
 }) {
   const { id } = await params;
   const prisma = await getPrisma();
-
-  const event = await prisma.event.findFirst({
-    where: {
-      id,
-      visibility: "PUBLIC",
-      status: { in: ["APPROVED", "COMPLETED"] },
-      community: { isPublic: true, status: { not: "ARCHIVED" } },
-    },
-    select: {
-      id: true,
-      title: true,
-      description: true,
-      eventType: true,
-      location: true,
-      startDate: true,
-      endDate: true,
-      objectives: true,
-      results: true,
-      participantCount: true,
-      uniqueParticipantCount: true,
-      status: true,
-      reportContent: true,
-      isDemo: true,
-      community: {
-        select: {
-          id: true,
-          name: true,
-          domain: true,
-        },
-      },
-    },
-  });
-
+  const event = await getPublicEventById(prisma, id);
   if (!event) notFound();
+
+  const place =
+    [event.venue?.name, event.room?.name].filter(Boolean).join(" · ") ||
+    event.location;
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
-      <header className="border-b border-[#D8E0EA]">
-        <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-6 lg:px-12">
-          <Link href="/">
-            <NexoraLogo variant="dark" size="sm" />
-          </Link>
-          <Link href="/#evenements">
-            <Button variant="ghost" className="text-[#082B59]">
-              <ArrowLeft className="mr-1.5 h-4 w-4" />
-              Agenda public
-            </Button>
-          </Link>
-        </div>
-      </header>
+      <PublicSiteHeader />
 
       <main className="mx-auto max-w-3xl px-6 py-12 lg:px-12 space-y-8">
-        {event.isDemo ? <DemoEnvironmentBanner /> : null}
+        <Link href="/evenements">
+          <Button variant="ghost" className="text-[#082B59] -ml-2">
+            <ArrowLeft className="mr-1.5 h-4 w-4" />
+            Agenda public
+          </Button>
+        </Link>
+
+        {event.posterUrl ? (
+          <div className="aspect-[16/9] border border-[#D8E0EA] overflow-hidden bg-[#F3F6FA]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={event.posterUrl}
+              alt=""
+              className="h-full w-full object-cover"
+            />
+          </div>
+        ) : null}
 
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-3 text-xs">
-            <span className="font-semibold uppercase tracking-[0.06em] text-[#164E8A]">
-              {event.eventType}
-            </span>
-            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-              <span
-                className={`h-2 w-2 ${
-                  event.status === "COMPLETED" ? "bg-emerald-600" : "bg-[#00C6D7]"
-                }`}
-              />
-              {event.status === "COMPLETED" ? "Réalisé" : "À venir"}
-            </span>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#164E8A]">
+            {event.eventType}
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight text-[#082B59]">
             {event.title}
           </h1>
           <p className="text-sm text-[#64748B]">
-            {formatPublicDateFr(event.startDate)} · {event.location}
+            {formatPublicDateFr(event.startDate)} · {formatTime(event.startDate)}{" "}
+            – {formatTime(event.endDate)}
           </p>
+          <p className="text-sm text-[#475569]">{place}</p>
           <Link
             href={`/public/communities/${event.community.id}`}
             className="inline-block text-sm font-semibold text-[#164E8A] hover:underline"
           >
-            {event.community.name} · {event.community.domain}
+            {event.community.name}
           </Link>
         </div>
 
@@ -105,54 +82,58 @@ export default async function PublicEventDetailPage({
           </p>
         </section>
 
-        <section className="rounded-[8px] border border-[#D8E0EA] bg-[#F3F6FA] p-5 space-y-2">
-          <h2 className="text-sm font-bold text-[#082B59]">Objectifs</h2>
-          <p className="text-sm text-[#475569] whitespace-pre-line">
-            {event.objectives}
-          </p>
-          {event.status === "COMPLETED" ? (
-            <dl className="grid grid-cols-2 gap-4 pt-3 border-t border-[#D8E0EA] text-sm">
-              <div>
-                <dt className="text-xs text-[#64748B]">Participations cumulées</dt>
-                <dd className="font-semibold tabular-nums text-[#082B59]">
-                  {event.participantCount}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-[#64748B]">
-                  Participants uniques déclarés
-                </dt>
-                <dd className="font-semibold tabular-nums text-[#082B59]">
-                  {event.uniqueParticipantCount ?? "—"}
-                </dd>
-              </div>
-            </dl>
-          ) : null}
-        </section>
-
-        {event.results ? (
+        {event.program ? (
           <section className="space-y-2">
-            <h2 className="text-lg font-bold text-[#082B59]">Résultats</h2>
+            <h2 className="text-lg font-bold text-[#082B59]">Programme</h2>
             <p className="text-sm leading-relaxed text-[#475569] whitespace-pre-line">
-              {event.results}
+              {event.program}
             </p>
           </section>
         ) : null}
 
-        {event.reportContent?.trim() ? (
-          <section className="space-y-3">
+        {event.participationConditions ? (
+          <section className="space-y-2">
             <h2 className="text-lg font-bold text-[#082B59]">
-              Compte rendu public
+              Conditions de participation
             </h2>
-            <div className="rounded-[8px] border border-[#D8E0EA] p-5 text-sm text-[#475569] whitespace-pre-wrap leading-relaxed">
-              {event.reportContent}
-            </div>
+            <p className="text-sm leading-relaxed text-[#475569] whitespace-pre-line">
+              {event.participationConditions}
+            </p>
           </section>
-        ) : (
-          <p className="text-sm text-[#64748B]">
-            Aucun compte rendu public n&apos;est publié pour cet événement.
-          </p>
-        )}
+        ) : null}
+
+        <dl className="grid gap-4 sm:grid-cols-2 border border-[#D8E0EA] bg-[#F3F6FA] p-5 text-sm">
+          {event.capacity != null ? (
+            <div>
+              <dt className="text-xs text-[#64748B]">Capacité</dt>
+              <dd className="font-semibold text-[#082B59]">
+                {event.capacity} places
+                {event._count.registrations != null
+                  ? ` · ${event._count.registrations} inscrits`
+                  : ""}
+              </dd>
+            </div>
+          ) : null}
+          {event.registrationDeadline ? (
+            <div>
+              <dt className="text-xs text-[#64748B]">Limite d&apos;inscription</dt>
+              <dd className="font-semibold text-[#082B59]">
+                {formatPublicDateFr(event.registrationDeadline)}
+              </dd>
+            </div>
+          ) : null}
+          {event.contactName ? (
+            <div>
+              <dt className="text-xs text-[#64748B]">Organisateur</dt>
+              <dd className="font-semibold text-[#082B59]">{event.contactName}</dd>
+            </div>
+          ) : null}
+        </dl>
+
+        <EventRegistrationForm
+          eventId={event.id}
+          externalUrl={event.externalRegistrationUrl}
+        />
       </main>
     </div>
   );

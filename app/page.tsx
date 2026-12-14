@@ -1,73 +1,33 @@
 import Link from "next/link";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { getPrisma } from "@/lib/db/prisma";
-import { isRodiumConfigured } from "@/lib/auth/config";
-import { NexoraLogo } from "@/components/brand/nexora-logo";
 import { Button } from "@/components/ui/button";
 import { DemoEnvironmentBanner } from "@/components/public/demo-banner";
 import { PublicCommunityCardView } from "@/components/public/community-card";
-import { PublicEventsTable } from "@/components/public/events-table";
+import { PublicSiteHeader } from "@/components/public/site-header";
+import { PublicEventCard } from "@/components/public/event-card";
 import { SupportHelpFab } from "@/components/support/support-help-fab";
-import { DEMO_ENVIRONMENT_BANNER } from "@/lib/public/copy";
 import { loadPublicPortalData } from "@/lib/public/metrics";
+import { listPublicEvents } from "@/lib/public/events-query";
 
 export const dynamic = "force-dynamic";
 
 export default async function PublicLandingPage() {
   const prisma = await getPrisma();
-  const { stats, communities, events, hasDemoData } =
-    await loadPublicPortalData(prisma);
-  const rodiumReady = isRodiumConfigured();
-
-  const eventTableRows = events.map((e) => ({
-    ...e,
-    startDate: e.startDate.toISOString(),
-  }));
+  const { stats, communities, hasDemoData } = await loadPublicPortalData(prisma);
+  const [upcoming, ongoing, venues] = await Promise.all([
+    listPublicEvents(prisma, { when: "upcoming", take: 6 }),
+    listPublicEvents(prisma, { when: "ongoing", take: 3 }),
+    prisma.venue.findMany({
+      where: { isActive: true, kind: "INSTITUT" },
+      take: 1,
+      select: { id: true, name: true, address: true, city: true },
+    }),
+  ]);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-[#D8E0EA] bg-white">
-        <div className="mx-auto flex h-18 max-w-[1240px] items-center justify-between px-6 lg:px-12">
-          <Link href="/" className="flex items-center">
-            <NexoraLogo variant="dark" size="sm" />
-          </Link>
-
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-[#64748B]">
-            <a href="#mission" className="hover:text-[#082B59] transition-colors">
-              Présentation
-            </a>
-            <a
-              href="#communautes"
-              className="hover:text-[#082B59] transition-colors"
-            >
-              Communautés
-            </a>
-            <a
-              href="#evenements"
-              className="hover:text-[#082B59] transition-colors"
-            >
-              Événements
-            </a>
-            <a href="#impact" className="hover:text-[#082B59] transition-colors">
-              Impact
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <Link href="/dashboard">
-              <Button variant="ghost" className="text-[#082B59]">
-                Connexion
-              </Button>
-            </Link>
-            <Link href="/dashboard">
-              <Button className="bg-[#082B59] hover:bg-[#164E8A] text-white">
-                Espace pilotage
-                <ArrowRight className="ml-1.5 h-4 w-4" />
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicSiteHeader />
 
       {hasDemoData ? (
         <div className="border-b border-[#D8E0EA] bg-white">
@@ -83,8 +43,8 @@ export default async function PublicLandingPage() {
             <div className="lg:col-span-8 space-y-6 text-left">
               <div className="flex items-center gap-2.5">
                 <span className="inline-block h-2.5 w-2.5 bg-[#00C6D7] shrink-0" />
-                <span className="swiss-label text-[#082B59]">
-                  Hackathon Les Pros de la Tech — Portail des Communautés
+                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#082B59]">
+                  Portail des communautés — Institut français du Togo
                 </span>
               </div>
 
@@ -96,374 +56,178 @@ export default async function PublicLandingPage() {
 
               <p className="max-w-[58ch] text-base sm:text-lg text-[#475569] leading-relaxed">
                 NEXORA centralise les communautés technologiques de Lomé, leurs
-                responsables, leurs événements, leurs conventions et leurs
-                indicateurs d&apos;activité au sein d&apos;une plateforme
-                institutionnelle rigoureuse
-                {rodiumReady
-                  ? ", assistée par Rodium.AI sur les données PostgreSQL validées."
-                  : ". L’assistance Rodium.AI est disponible dans l’espace privé dès configuration de la clé API."}
+                événements publics et les espaces de l&apos;Institut français du
+                Togo. Découvrez l&apos;agenda, inscrivez-vous sans compte, ou
+                proposez une activité après connexion.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link href="/dashboard">
+                <Link href="/evenements">
                   <Button
                     size="lg"
-                    className="bg-[#082B59] hover:bg-[#164E8A] text-white"
+                    className="bg-[#082B59] hover:bg-[#164E8A] text-white rounded-[6px]"
                   >
-                    Accéder au tableau de bord
+                    Voir les événements
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
-                <a href="#communautes">
-                  <Button size="lg" variant="outline">
-                    Consulter le registre public
+                <Link href="/proposer">
+                  <Button size="lg" variant="outline" className="rounded-[6px]">
+                    Proposer une activité
                   </Button>
-                </a>
+                </Link>
               </div>
             </div>
 
-            <div className="lg:col-span-4 border-t-[3px] border-[#082B59] bg-[#F3F6FA] p-6 rounded-b-[8px] border-x border-b border-x-[#D8E0EA] border-b-[#D8E0EA] space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="swiss-label">Périmètre institutionnel</span>
-                <span className="h-2 w-8 bg-[#00C6D7]" />
+            <div className="lg:col-span-4 border-t-[3px] border-[#082B59] bg-[#F3F6FA] p-6 border-x border-b border-x-[#D8E0EA] border-b-[#D8E0EA] space-y-4">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#082B59]">
+                Chiffres publics
               </div>
-
               <dl className="divide-y divide-[#D8E0EA] text-sm">
-                <div className="py-2.5 flex items-baseline justify-between gap-4">
-                  <dt className="text-[#64748B]">Territoire</dt>
-                  <dd className="font-semibold text-[#082B59]">Lomé, Togo</dd>
-                </div>
-                <div className="py-2.5 flex items-baseline justify-between gap-4">
-                  <dt className="text-[#64748B]">Gouvernance</dt>
-                  <dd className="font-semibold text-[#082B59]">RBAC 3 rôles</dd>
-                </div>
-                <div className="py-2.5 flex items-baseline justify-between gap-4">
-                  <dt className="text-[#64748B]">Analyse IA</dt>
-                  <dd className="font-semibold text-[#082B59]">
-                    {rodiumReady ? "Rodium.AI connecté" : "Rodium.AI (clé requise)"}
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#64748B]">Communautés</dt>
+                  <dd className="font-bold tabular-nums text-[#082B59]">
+                    {stats.publicCommunities}
                   </dd>
                 </div>
-                <div className="py-2.5 flex items-baseline justify-between gap-4">
-                  <dt className="text-[#64748B]">Confidentialité</dt>
-                  <dd className="font-semibold text-[#082B59]">
-                    RGPD · Loi 2019-014
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#64748B]">Événements à venir</dt>
+                  <dd className="font-bold tabular-nums text-[#082B59]">
+                    {stats.eventsUpcoming}
+                  </dd>
+                </div>
+                <div className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#64748B]">Événements réalisés</dt>
+                  <dd className="font-bold tabular-nums text-[#082B59]">
+                    {stats.eventsCompleted}
                   </dd>
                 </div>
               </dl>
-
-              <div className="flex items-start gap-2.5 border-t border-[#D8E0EA] pt-3 text-xs text-[#64748B] leading-relaxed">
-                <ShieldCheck className="h-4 w-4 text-[#082B59] shrink-0 mt-0.5" />
-                <span>
-                  Aucune donnée privée ni convention confidentielle n&apos;est
-                  accessible sur le portail public.
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-16 border-t-2 border-[#082B59] pt-8 grid grid-cols-2 gap-8 lg:grid-cols-4">
-            <div className="text-left">
-              <div className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#082B59] tabular-nums">
-                {stats.publicCommunities}
-              </div>
-              <div className="mt-2 text-xs font-medium uppercase tracking-[0.08em] text-[#64748B]">
-                Communautés publiées
-              </div>
-            </div>
-            <div className="text-left">
-              <div className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#00A3B4] tabular-nums">
-                {stats.eventsCompleted}
-              </div>
-              <div className="mt-2 text-xs font-medium uppercase tracking-[0.08em] text-[#64748B]">
-                Événements réalisés
-              </div>
-            </div>
-            <div className="text-left">
-              <div className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#082B59] tabular-nums">
-                {stats.cumulativeParticipations}
-              </div>
-              <div className="mt-2 text-xs font-medium uppercase tracking-[0.08em] text-[#64748B]">
-                Participations cumulées
-              </div>
-            </div>
-            <div className="text-left">
-              <div className="text-4xl sm:text-5xl font-extrabold tracking-tight text-[#00A3B4] tabular-nums">
-                {stats.domainsCount}
-              </div>
-              <div className="mt-2 text-xs font-medium uppercase tracking-[0.08em] text-[#64748B]">
-                Domaines couverts
-              </div>
-            </div>
-          </div>
-          <p className="mt-4 max-w-3xl text-[11px] text-[#64748B] leading-relaxed">
-            {stats.scopeLabel} Liste récente ci-dessous :{" "}
-            {stats.recentListCompleted} réalisés et {stats.recentListUpcoming}{" "}
-            à venir (participations visibles sur la liste :{" "}
-            {stats.recentListParticipations}).
-          </p>
-        </div>
-      </section>
-
-      <section
-        id="mission"
-        className="border-t border-[#D8E0EA] bg-[#F3F6FA] py-20"
-      >
-        <div className="mx-auto max-w-[1240px] px-6 lg:px-12">
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
-            <div className="lg:col-span-3 space-y-2">
-              <span className="swiss-label block text-[#082B59]">
-                01 / Présentation
-              </span>
-              <div className="h-0.5 w-10 bg-[#00C6D7]" />
-            </div>
-
-            <div className="lg:col-span-9 space-y-10">
-              <div className="max-w-2xl space-y-3">
-                <h2 className="text-2xl sm:text-3xl font-bold text-[#082B59] leading-tight">
-                  Une gouvernance lisible entre institutions et communautés
-                  technologiques
-                </h2>
-                <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-                  NEXORA remplace les suivis dispersés par un socle unique
-                  permettant de recenser les communautés partenaires, piloter
-                  les échéances contractuelles et publier des bilans mesurables.
-                </p>
-              </div>
-
-              <div className="grid gap-6 md:grid-cols-3">
-                {[
-                  {
-                    index: "01",
-                    title: "Registre centralisé",
-                    desc: "Fiches structurées par communauté, responsables désignés, domaines technologiques et historique vérifiable des activités.",
-                  },
-                  {
-                    index: "02",
-                    title: "Conventions sécurisées",
-                    desc: "Espace contractuel strictement privé, téléchargements par URL signée temporaire et alertes d'échéance à 90, 60 et 30 jours.",
-                  },
-                  {
-                    index: "03",
-                    title: rodiumReady
-                      ? "Analyse Rodium.AI"
-                      : "Analyse Rodium.AI (espace privé)",
-                    desc: rodiumReady
-                      ? "Community Intelligence, brouillons de comptes rendus validés par l’humain et synthèses basées exclusivement sur PostgreSQL."
-                      : "Disponible dans l’espace privé une fois RODIUM_API_KEY configurée : Community Intelligence, comptes rendus et analyse d’impact sans invention de statistiques.",
-                  },
-                ].map((item) => (
-                  <div
-                    key={item.index}
-                    className="rounded-[8px] border border-[#D8E0EA] border-t-2 border-t-[#082B59] bg-white p-6 space-y-3"
-                  >
-                    <div className="font-mono text-xs font-semibold text-[#00A3B4]">
-                      {item.index}
-                    </div>
-                    <h3 className="text-base font-bold text-[#082B59]">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm text-[#475569] leading-relaxed">
-                      {item.desc}
-                    </p>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section
-        id="communautes"
-        className="border-t border-[#D8E0EA] bg-white py-20"
-      >
-        <div className="mx-auto max-w-[1240px] px-6 lg:px-12 space-y-10">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-end">
-            <div className="lg:col-span-3 space-y-2">
-              <span className="swiss-label block text-[#082B59]">
-                02 / Écosystème de Lomé
-              </span>
-              <div className="h-0.5 w-10 bg-[#00C6D7]" />
+      {ongoing.length > 0 ? (
+        <section className="border-t border-[#D8E0EA] bg-[#F8FAFC]">
+          <div className="mx-auto max-w-[1240px] px-6 py-14 lg:px-12 space-y-6">
+            <h2 className="text-2xl font-extrabold text-[#082B59]">
+              En cours maintenant
+            </h2>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {ongoing.map((event) => (
+                <PublicEventCard key={event.id} event={event} />
+              ))}
             </div>
-            <div className="lg:col-span-9 space-y-3">
-              <h2 className="text-2xl sm:text-3xl font-bold text-[#082B59]">
-                Communautés technologiques publiées
+          </div>
+        </section>
+      ) : null}
+
+      <section id="evenements" className="border-t border-[#D8E0EA]">
+        <div className="mx-auto max-w-[1240px] px-6 py-14 lg:px-12 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-2 max-w-2xl">
+              <h2 className="text-2xl font-extrabold text-[#082B59]">
+                Découvrez les événements à venir à l&apos;Institut français du
+                Togo
               </h2>
-              {hasDemoData ? <DemoEnvironmentBanner /> : null}
+              <p className="text-sm text-[#64748B]">
+                Consultation libre — inscriptions ouvertes sur chaque fiche
+                publiée.
+              </p>
             </div>
+            <Link href="/evenements">
+              <Button variant="outline" className="rounded-[6px]">
+                Tout l&apos;agenda
+              </Button>
+            </Link>
           </div>
-
-          {communities.length === 0 ? (
-            <div className="rounded-[8px] border border-dashed border-[#CBD5E1] p-12 text-left text-sm text-[#64748B]">
-              Aucune communauté publique n&apos;est encore publiée dans le
-              registre.
-            </div>
+          {upcoming.length === 0 ? (
+            <p className="text-sm text-[#64748B] border border-dashed border-[#D8E0EA] p-8 text-center">
+              Aucun événement à venir publié pour le moment.
+            </p>
           ) : (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {communities.map((comm) => (
-                <PublicCommunityCardView key={comm.id} community={comm} />
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {upcoming.map((event) => (
+                <PublicEventCard key={event.id} event={event} />
               ))}
             </div>
           )}
         </div>
       </section>
 
-      <section
-        id="evenements"
-        className="border-t border-[#D8E0EA] bg-[#F3F6FA] py-20"
-      >
-        <div className="mx-auto max-w-[1240px] px-6 lg:px-12 space-y-10">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-end">
-            <div className="lg:col-span-3 space-y-2">
-              <span className="swiss-label block text-[#082B59]">
-                03 / Agenda & réalisations
-              </span>
-              <div className="h-0.5 w-10 bg-[#00C6D7]" />
-            </div>
-            <div className="lg:col-span-9 space-y-2">
-              <h2 className="text-2xl sm:text-3xl font-bold text-[#082B59]">
-                Événements publics récents et à venir
-              </h2>
-              <p className="text-sm text-[#64748B]">
-                Liste récente limitée aux 12 derniers événements publics
-                validés. Les indicateurs globaux ci-dessus portent sur
-                l&apos;ensemble du registre.
-              </p>
-            </div>
+      <section id="communautes" className="border-t border-[#D8E0EA] bg-[#F8FAFC]">
+        <div className="mx-auto max-w-[1240px] px-6 py-14 lg:px-12 space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-2xl font-extrabold text-[#082B59]">
+              Communautés technologiques
+            </h2>
+            <Link href="/communautes">
+              <Button variant="outline" className="rounded-[6px]">
+                Voir le registre
+              </Button>
+            </Link>
           </div>
-
-          <PublicEventsTable events={eventTableRows} />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {communities.slice(0, 6).map((c) => (
+              <PublicCommunityCardView key={c.id} community={c} />
+            ))}
+          </div>
         </div>
       </section>
 
-      <section id="impact" className="bg-[#082B59] text-white py-20">
-        <div className="mx-auto max-w-[1240px] px-6 lg:px-12">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
-            <div className="lg:col-span-3 space-y-2">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.11em] text-[#00C6D7] block">
-                04 / Mesure d&apos;impact
-              </span>
-              <div className="h-0.5 w-10 bg-[#00C6D7]" />
+      <section className="border-t border-[#D8E0EA]">
+        <div className="mx-auto max-w-[1240px] px-6 py-14 lg:px-12 grid gap-8 lg:grid-cols-2">
+          <div className="space-y-3">
+            <h2 className="text-2xl font-extrabold text-[#082B59]">
+              Lieux de l&apos;Institut français
+            </h2>
+            <p className="text-sm text-[#475569] leading-relaxed">
+              {venues[0]
+                ? `${venues[0].name} — ${venues[0].address}, ${venues[0].city}.`
+                : "Les espaces seront publiés dès validation administrative."}{" "}
+              Consultez les salles et conditions d&apos;accès.
+            </p>
+            <Link href="/institut">
+              <Button className="bg-[#082B59] text-white rounded-[6px]">
+                Lieux &amp; espaces
+              </Button>
+            </Link>
+          </div>
+          <div className="border border-[#D8E0EA] bg-[#F3F6FA] p-6 space-y-3">
+            <div className="flex items-center gap-2 text-[#082B59] font-semibold">
+              <ShieldCheck className="h-4 w-4" />
+              Proposer une activité
             </div>
+            <p className="text-sm text-[#475569]">
+              Les organisateurs connectés soumettent une proposition. Elle reste
+              invisible au public jusqu&apos;à validation et publication par
+              l&apos;administration.
+            </p>
+            <Link href="/proposer">
+              <Button variant="outline" className="rounded-[6px]">
+                Ouvrir le formulaire
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
 
-            <div className="lg:col-span-6 space-y-5 text-left">
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
-                Des indicateurs calculés sur données réelles, sans
-                approximation.
-              </h2>
-              <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-[58ch]">
-                Distinction stricte : participations cumulées (somme des
-                effectifs déclarés) ≠ participants uniques déclarés par
-                événement. Les conventions et documents privés restent hors
-                portail public.
-              </p>
-
-              <div className="grid grid-cols-2 gap-6 border-t border-white/20 pt-6">
-                <div>
-                  <div className="text-2xl font-bold text-[#00C6D7] tabular-nums">
-                    {stats.eventsUpcoming}
-                  </div>
-                  <div className="text-xs text-slate-300 mt-1">
-                    Événements publics à venir (registre complet)
-                  </div>
-                </div>
-                <div>
-                  <div className="text-2xl font-bold text-white tabular-nums">
-                    {stats.eventsCompleted}
-                  </div>
-                  <div className="text-xs text-slate-300 mt-1">
-                    Événements réalisés (registre complet)
-                  </div>
-                </div>
-                {stats.uniqueParticipantsDeclared !== null ? (
-                  <div className="col-span-2">
-                    <div className="text-2xl font-bold text-[#00C6D7] tabular-nums">
-                      {stats.uniqueParticipantsDeclared}
-                    </div>
-                    <div className="text-xs text-slate-300 mt-1">
-                      Somme des participants uniques déclarés par événement
-                      (non dédoublonnés entre événements)
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-
-            <div className="lg:col-span-3 flex lg:justify-end lg:pt-2">
-              <Link href="/dashboard">
-                <Button
-                  size="lg"
-                  className="bg-[#00C6D7] hover:bg-[#00b2c2] text-[#082B59] font-bold"
-                >
-                  Ouvrir le pilotage
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
+      <footer className="border-t border-[#D8E0EA] bg-white">
+        <div className="mx-auto max-w-[1240px] px-6 py-10 lg:px-12">
+          <div className="flex flex-wrap items-center justify-between gap-4 text-[11px] text-[#64748B]">
+            <span>NEXORA — Connecter les communautés. Mesurer l&apos;impact.</span>
+            <div className="flex gap-4">
+              <Link href="/legal/privacy" className="hover:text-[#082B59]">
+                Confidentialité
+              </Link>
+              <Link href="/legal/terms" className="hover:text-[#082B59]">
+                Conditions
+              </Link>
+              <Link href="/sign-in" className="hover:text-[#082B59]">
+                Connexion
               </Link>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <footer className="mt-auto border-t border-[#D8E0EA] bg-white text-slate-700">
-        <div className="mx-auto max-w-[1240px] px-6 py-12 lg:px-12">
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
-            <div className="lg:col-span-6 space-y-3">
-              <NexoraLogo variant="dark" showTagline size="sm" />
-              <p className="text-xs text-[#64748B] max-w-lg leading-relaxed">
-                {DEMO_ENVIRONMENT_BANNER}
-              </p>
-            </div>
-
-            <div className="lg:col-span-3 space-y-2.5 text-xs">
-              <div className="swiss-label text-[#082B59]">Portail public</div>
-              <ul className="space-y-2 text-[#64748B]">
-                <li>
-                  <a href="#communautes" className="hover:text-[#082B59]">
-                    Communautés
-                  </a>
-                </li>
-                <li>
-                  <a href="#evenements" className="hover:text-[#082B59]">
-                    Événements
-                  </a>
-                </li>
-                <li>
-                  <a href="#impact" className="hover:text-[#082B59]">
-                    Impact
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div className="lg:col-span-3 space-y-2.5 text-xs">
-              <div className="swiss-label text-[#082B59]">
-                Conformité & accès
-              </div>
-              <ul className="space-y-2 text-[#64748B]">
-                <li>
-                  <Link href="/legal/privacy" className="hover:text-[#082B59]">
-                    Politique de confidentialité
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/legal/terms" className="hover:text-[#082B59]">
-                    Conditions d&apos;utilisation
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/dashboard" className="hover:text-[#082B59]">
-                    Accès espace privé
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-10 border-t border-[#E2E8F0] pt-5 flex flex-wrap items-center justify-between gap-4 text-[11px] text-[#64748B]">
-            <span>
-              NEXORA — Connecter les communautés. Mesurer l&apos;impact.
-            </span>
-            <span>Conformité RGPD &amp; Loi togolaise n° 2019-014</span>
           </div>
         </div>
       </footer>

@@ -66,11 +66,13 @@ export function canViewCommunity(
   user: AuthenticatedUser,
   community: { id: string; isPublic: boolean },
 ): boolean {
+  // Espace privé : admin voit tout ; responsable uniquement sa communauté.
+  // Les pages publiques (/public/...) n'utilisent pas ce helper.
   if (isAdmin(user)) return true;
   if (isResponsable(user)) {
     return user.communityId === community.id;
   }
-  return community.isPublic;
+  return false;
 }
 
 export function canManageCommunity(

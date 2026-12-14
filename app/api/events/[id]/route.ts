@@ -126,6 +126,13 @@ export async function PATCH(
       }
     }
 
+    const nextStatus = parsed.status ?? existing.status;
+    const nextVisibility = parsed.visibility ?? existing.visibility;
+    const shouldPublish =
+      nextStatus === "APPROVED" &&
+      nextVisibility === "PUBLIC" &&
+      !existing.publishedAt;
+
     const updateData: Prisma.EventUpdateInput = {
       ...(parsed.title !== undefined ? { title: parsed.title } : {}),
       ...(parsed.description !== undefined
@@ -133,6 +140,12 @@ export async function PATCH(
         : {}),
       ...(parsed.eventType !== undefined ? { eventType: parsed.eventType } : {}),
       ...(parsed.location !== undefined ? { location: parsed.location } : {}),
+      ...(parsed.venueId !== undefined
+        ? { venue: parsed.venueId ? { connect: { id: parsed.venueId } } : { disconnect: true } }
+        : {}),
+      ...(parsed.roomId !== undefined
+        ? { room: parsed.roomId ? { connect: { id: parsed.roomId } } : { disconnect: true } }
+        : {}),
       ...(parsed.startDate !== undefined
         ? { startDate: new Date(parsed.startDate) }
         : {}),
@@ -141,6 +154,39 @@ export async function PATCH(
         : {}),
       ...(parsed.objectives !== undefined
         ? { objectives: parsed.objectives }
+        : {}),
+      ...(parsed.program !== undefined ? { program: parsed.program || null } : {}),
+      ...(parsed.participationConditions !== undefined
+        ? { participationConditions: parsed.participationConditions || null }
+        : {}),
+      ...(parsed.capacity !== undefined ? { capacity: parsed.capacity } : {}),
+      ...(parsed.registrationDeadline !== undefined
+        ? {
+            registrationDeadline: parsed.registrationDeadline
+              ? new Date(parsed.registrationDeadline)
+              : null,
+          }
+        : {}),
+      ...(parsed.externalRegistrationUrl !== undefined
+        ? { externalRegistrationUrl: parsed.externalRegistrationUrl || null }
+        : {}),
+      ...(parsed.posterUrl !== undefined
+        ? { posterUrl: parsed.posterUrl || null }
+        : {}),
+      ...(parsed.contactName !== undefined
+        ? { contactName: parsed.contactName || null }
+        : {}),
+      ...(parsed.contactEmail !== undefined
+        ? { contactEmail: parsed.contactEmail || null }
+        : {}),
+      ...(parsed.contactPhone !== undefined
+        ? { contactPhone: parsed.contactPhone || null }
+        : {}),
+      ...(parsed.rejectionReason !== undefined
+        ? { rejectionReason: parsed.rejectionReason || null }
+        : {}),
+      ...(parsed.moderationNote !== undefined
+        ? { moderationNote: parsed.moderationNote || null }
         : {}),
       ...(parsed.results !== undefined ? { results: parsed.results || null } : {}),
       ...(parsed.difficulties !== undefined
@@ -162,6 +208,7 @@ export async function PATCH(
         ? { reportContent: parsed.reportContent || null }
         : {}),
       ...(parsed.status !== undefined ? { status: parsed.status } : {}),
+      ...(shouldPublish ? { publishedAt: new Date() } : {}),
     };
 
     const updated = await prisma.event.update({
@@ -175,17 +222,32 @@ export async function PATCH(
         await createNotification({
           targetRole: "RESPONSABLE_COMMUNAUTE",
           communityId: existing.communityId,
-          category: "EVENT_APPROVED",
-          title: `Événement validé : ${updated.title}`,
-          message: `Votre proposition d'événement a été approuvée par l'administration.`,
+          category: shouldPublish ? "EVENT_PUBLISHED" : "EVENT_APPROVED",
+          title: shouldPublish
+            ? `Événement publié : ${updated.title}`
+            : `Événement validé : ${updated.title}`,
+          message: shouldPublish
+            ? `Votre activité est maintenant visible sur le portail public.`
+            : `Votre proposition d'événement a été approuvée par l'administration.`,
+          resourceUrl: "/events",
+        });
+      } else if (parsed.status === "REJECTED") {
+        await createNotification({
+          targetRole: "RESPONSABLE_COMMUNAUTE",
+          communityId: existing.communityId,
+          category: "EVENT_REJECTED",
+          title: `Événement refusé : ${updated.title}`,
+          message:
+            parsed.rejectionReason?.trim() ||
+            "Votre proposition a été refusée. Consultez le motif dans votre espace.",
           resourceUrl: "/events",
         });
       } else if (parsed.status === "CANCELLED") {
         await createNotification({
           targetRole: "RESPONSABLE_COMMUNAUTE",
           communityId: existing.communityId,
-          category: "EVENT_REJECTED",
-          title: `Événement annulé / refusé : ${updated.title}`,
+          category: "EVENT_CANCELLED",
+          title: `Événement annulé : ${updated.title}`,
           message: `Le statut de cet événement est passé à CANCELLED.`,
           resourceUrl: "/events",
         });

@@ -44,9 +44,30 @@ export const createEventSchema = z.object({
   communityId: z.string().trim().min(1, "Communauté organisatrice requise"),
   eventType: z.string().trim().min(2, "Type d'événement requis").max(80),
   location: z.string().trim().min(2, "Lieu requis").max(180),
+  venueId: z.string().trim().min(1).optional().nullable(),
+  roomId: z.string().trim().min(1).optional().nullable(),
   startDate: z.string().datetime({ offset: true }).or(z.string().min(8)),
   endDate: z.string().datetime({ offset: true }).or(z.string().min(8)),
   objectives: z.string().trim().min(5, "Objectifs requis").max(2000),
+  program: z.string().trim().max(8000).optional().nullable(),
+  participationConditions: z.string().trim().max(3000).optional().nullable(),
+  capacity: z.coerce.number().int().min(1).max(50000).optional().nullable(),
+  registrationDeadline: z
+    .string()
+    .datetime({ offset: true })
+    .or(z.string().min(8))
+    .optional()
+    .nullable(),
+  externalRegistrationUrl: safeUrlSchema,
+  posterUrl: safeUrlSchema,
+  contactName: z.string().trim().max(120).optional().nullable(),
+  contactEmail: z
+    .union([z.string().trim().email(), z.literal("")])
+    .optional()
+    .nullable(),
+  contactPhone: z.string().trim().max(40).optional().nullable(),
+  rejectionReason: z.string().trim().max(2000).optional().nullable(),
+  moderationNote: z.string().trim().max(2000).optional().nullable(),
   results: z.string().trim().max(3000).optional().nullable(),
   difficulties: z.string().trim().max(2000).optional().nullable(),
   recommendations: z.string().trim().max(2000).optional().nullable(),
@@ -59,7 +80,7 @@ export const createEventSchema = z.object({
     .optional()
     .nullable(),
   status: z
-    .enum(["PROPOSE", "APPROVED", "COMPLETED", "CANCELLED"])
+    .enum(["PROPOSE", "APPROVED", "REJECTED", "COMPLETED", "CANCELLED"])
     .default("PROPOSE"),
   visibility: z.enum(["PUBLIC", "PRIVATE"]).default("PUBLIC"),
   reportContent: z.string().trim().max(20000).optional().nullable(),
