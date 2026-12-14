@@ -24,6 +24,7 @@ import {
   RefreshCw,
   ChevronRight,
   Lock,
+  LifeBuoy,
 } from "lucide-react";
 import { NexoraLogo } from "@/components/brand/nexora-logo";
 import { Button } from "@/components/ui/button";
@@ -64,6 +65,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/impact": "Mesure d'impact",
   "/reports": "Rapports institutionnels",
   "/assistant": "Intelligence artificielle — Rodium.AI",
+  "/aide": "Aide & problèmes",
   "/notifications": "Centre de notifications",
   "/users": "Utilisateurs & permissions",
   "/audit": "Journal d'activité",
@@ -104,6 +106,7 @@ export function AppShell({
         { href: "/impact", label: "Impact", icon: TrendingUp },
         { href: "/reports", label: "Rapports", icon: FileBarChart2 },
         { href: "/assistant", label: "Intelligence IA", icon: Sparkles },
+        { href: "/aide", label: "Aide", icon: LifeBuoy },
         {
           href: "/notifications",
           label: "Notifications",
@@ -125,6 +128,7 @@ export function AppShell({
           label: "Documents autorisés",
           icon: FileCheck2,
         },
+        { href: "/aide", label: "Aide", icon: LifeBuoy },
         {
           href: "/notifications",
           label: "Notifications",

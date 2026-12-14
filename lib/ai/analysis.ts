@@ -28,7 +28,10 @@ export async function runCommunityIntelligenceChat(params: {
   }
 
   const prisma = await getPrisma();
-  const [metrics, alerts, communities, events, conventions] = await Promise.all([
+  // Confidentialité : aucune référence / titre / fiche de convention n'est
+  // transmise à Rodium. Seuls des agrégats d'échéances et des alertes
+  // déterministes non contractuelles peuvent enrichir le contexte.
+  const [metrics, alerts, communities, events, conventionAgg] = await Promise.all([
     getDashboardMetrics({
       user: params.user,
       periodDays: params.periodDays,
@@ -64,20 +67,29 @@ export async function runCommunityIntelligenceChat(params: {
     isAdmin(params.user)
       ? prisma.convention.findMany({
           where: params.communityId ? { communityId: params.communityId } : {},
-          select: {
-            reference: true,
-            title: true,
-            status: true,
-            endDate: true,
-            community: { select: { name: true } },
-          },
-          orderBy: { endDate: "asc" },
-          take: 30,
+          select: { status: true, endDate: true },
+          take: 100,
         })
       : Promise.resolve([]),
   ]);
 
-  // Note: nous ne transmettons jamais le contenu confidentiel des documents contractuels à l'IA
+  const conventionExpiryBuckets = {
+    expired: 0,
+    urgent30: 0,
+    warning60: 0,
+    notice90: 0,
+    ok: 0,
+    total: conventionAgg.length,
+  };
+  for (const c of conventionAgg) {
+    const exp = computeConventionExpiry(c.endDate, c.status);
+    if (exp.alertLevel === "EXPIRED") conventionExpiryBuckets.expired += 1;
+    else if (exp.alertLevel === "URGENT_30") conventionExpiryBuckets.urgent30 += 1;
+    else if (exp.alertLevel === "WARNING_60") conventionExpiryBuckets.warning60 += 1;
+    else if (exp.alertLevel === "NOTICE_90") conventionExpiryBuckets.notice90 += 1;
+    else conventionExpiryBuckets.ok += 1;
+  }
+
   const structuredContext = {
     periodDays: params.periodDays,
     generatedAtUtc: new Date().toISOString(),
@@ -99,18 +111,7 @@ export async function runCommunityIntelligenceChat(params: {
       participantCount: e.participantCount,
       uniqueParticipantCount: e.uniqueParticipantCount,
     })),
-    conventionsStatusSummary: conventions.map((c) => {
-      const exp = computeConventionExpiry(c.endDate, c.status);
-      return {
-        reference: c.reference,
-        title: c.title,
-        community: c.community.name,
-        status: c.status,
-        endDate: c.endDate.toISOString().slice(0, 10),
-        daysRemaining: exp.daysRemaining,
-        alertLevel: exp.alertLevel,
-      };
-    }),
+    conventionExpiryAggregatesOnly: conventionExpiryBuckets,
     deterministicAlertsCount: alerts.length,
     topAlerts: alerts.slice(0, 10).map((a) => ({
       severity: a.severity,
@@ -134,8 +135,9 @@ export async function runCommunityIntelligenceChat(params: {
     periodDays: params.periodDays,
     communitiesCount: communities.length,
     eventsCount: events.length,
-    conventionsCount: conventions.length,
+    conventionsCount: conventionExpiryBuckets.total,
     alertsCount: alerts.length,
+    conventionsDetailSharedWithModel: false,
   };
 
   const saved = await prisma.aIAnalysis.create({
