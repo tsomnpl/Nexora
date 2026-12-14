@@ -35,9 +35,14 @@ import {
   isAllowlistedAdminEmail,
   shouldGrantAdminRole,
 } from "@/lib/auth/admin-emails";
-import { isAdmin } from "@/lib/permissions/rbac";
+import {
+  isAdmin,
+  requireRole,
+  AuthorizationError,
+} from "@/lib/permissions/rbac";
 import { isPubliclyListedEvent } from "@/lib/events/constants";
 import { makeConfirmationCode } from "@/lib/events/registrations";
+import { resolveClerkWebhookRole } from "@/lib/auth/webhook-roles";
 
 const adminUser: AuthenticatedUser = {
   id: "u_admin",
@@ -200,13 +205,42 @@ describe("NEXORA — Allowlist emails admin (NEXORA_ADMIN_EMAILS)", () => {
       }),
     ).toBe(true);
   });
+
+  it("refuse requireRole(ADMIN) si l'email est hors allowlist", () => {
+    process.env.NEXORA_ADMIN_EMAILS = "seul@ift.tg";
+    expect(() => requireRole(adminUser, ["ADMIN_INSTITUT"])).toThrow(
+      AuthorizationError,
+    );
+    expect(() =>
+      requireRole({ ...adminUser, email: "seul@ift.tg" }, ["ADMIN_INSTITUT"]),
+    ).not.toThrow();
+  });
+
+  it("ignore public_metadata ADMIN hors allowlist dans le webhook Clerk", () => {
+    process.env.NEXORA_ADMIN_EMAILS = "admin@ift.tg";
+    expect(
+      resolveClerkWebhookRole({
+        email: "intrus@example.com",
+        metadataRole: "ADMIN_INSTITUT",
+        matchedCommunityId: null,
+      }).role,
+    ).toBe("VISITEUR");
+    expect(
+      resolveClerkWebhookRole({
+        email: "admin@ift.tg",
+        metadataRole: "VISITEUR",
+        matchedCommunityId: null,
+      }).role,
+    ).toBe("ADMIN_INSTITUT");
+  });
 });
 
 describe("NEXORA — Alertes déterministes d'échéance de conventions", () => {
   const refNow = new Date("2026-12-14T10:00:00Z");
 
-  it("détecte les paliers 90j, 60j, 30j et expirées", () => {
+  it("détecte les paliers 90j, 60j, 30j, 7j et expirées", () => {
     expect(computeConventionExpiry("2026-12-01T00:00:00Z", "ACTIVE", refNow).alertLevel).toBe("EXPIRED");
+    expect(computeConventionExpiry("2026-12-18T00:00:00Z", "ACTIVE", refNow).alertLevel).toBe("URGENT_7");
     expect(computeConventionExpiry("2027-01-05T00:00:00Z", "ACTIVE", refNow).alertLevel).toBe("URGENT_30");
     expect(computeConventionExpiry("2027-02-01T00:00:00Z", "ACTIVE", refNow).alertLevel).toBe("WARNING_60");
     expect(computeConventionExpiry("2027-03-01T00:00:00Z", "ACTIVE", refNow).alertLevel).toBe("NOTICE_90");

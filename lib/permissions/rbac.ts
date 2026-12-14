@@ -35,7 +35,13 @@ export function requireRole(
   user: AuthenticatedUser,
   allowedRoles: Role[],
 ): void {
-  if (!allowedRoles.includes(user.role)) {
+  // ADMIN_INSTITUT doit passer par isAdmin() (allowlist NEXORA_ADMIN_EMAILS).
+  const allowed = allowedRoles.some((role) => {
+    if (role === "ADMIN_INSTITUT") return isAdmin(user);
+    if (role === "RESPONSABLE_COMMUNAUTE") return isResponsable(user);
+    return user.role === role;
+  });
+  if (!allowed) {
     throw new AuthorizationError(
       403,
       "FORBIDDEN",

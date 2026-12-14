@@ -49,6 +49,8 @@ interface NavItem {
 
 interface AppShellProps {
   user: AuthenticatedUser;
+  /** Résultat serveur de isAdmin() (allowlist) — pas seulement user.role */
+  effectiveIsAdmin: boolean;
   clerkConfigured: boolean;
   rodiumConfigured: boolean;
   databaseMode: "postgres" | "pglite-local";
@@ -82,6 +84,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 export function AppShell({
   user,
+  effectiveIsAdmin,
   clerkConfigured,
   rodiumConfigured,
   databaseMode,
@@ -96,8 +99,9 @@ export function AppShell({
   const [switchingRole, setSwitchingRole] = useState(false);
   const unreadCount = initialUnread;
 
-  const isAdmin = user.role === "ADMIN_INSTITUT";
-  const isResponsable = user.role === "RESPONSABLE_COMMUNAUTE";
+  const isAdmin = effectiveIsAdmin;
+  const isResponsable =
+    !effectiveIsAdmin && user.role === "RESPONSABLE_COMMUNAUTE";
 
   const navItems: NavItem[] = isAdmin
     ? [

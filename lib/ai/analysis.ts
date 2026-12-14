@@ -84,7 +84,8 @@ export async function runCommunityIntelligenceChat(params: {
   for (const c of conventionAgg) {
     const exp = computeConventionExpiry(c.endDate, c.status);
     if (exp.alertLevel === "EXPIRED") conventionExpiryBuckets.expired += 1;
-    else if (exp.alertLevel === "URGENT_30") conventionExpiryBuckets.urgent30 += 1;
+    else if (exp.alertLevel === "URGENT_7" || exp.alertLevel === "URGENT_30")
+      conventionExpiryBuckets.urgent30 += 1;
     else if (exp.alertLevel === "WARNING_60") conventionExpiryBuckets.warning60 += 1;
     else if (exp.alertLevel === "NOTICE_90") conventionExpiryBuckets.notice90 += 1;
     else conventionExpiryBuckets.ok += 1;

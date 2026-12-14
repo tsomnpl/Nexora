@@ -41,8 +41,16 @@ export async function assertEventOpenForRegistration(
     );
   }
 
-  if (event.status === "COMPLETED" || event.startDate.getTime() < Date.now() - 6 * 3600_000) {
-    // autoriser jusqu'à peu après le début ; bloquer si clairement passé / terminé
+  // Autoriser jusqu'à ~6 h après le début ; bloquer ensuite ou si terminé.
+  if (
+    event.status === "COMPLETED" ||
+    event.startDate.getTime() < Date.now() - 6 * 3600_000
+  ) {
+    throw new AuthorizationError(
+      400,
+      "REGISTRATION_CLOSED",
+      "Les inscriptions sont closes pour cet événement (passé ou terminé).",
+    );
   }
 
   if (

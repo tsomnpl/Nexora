@@ -208,6 +208,7 @@ export async function getDashboardMetrics(params: {
     if (expiry.alertLevel === "EXPIRED") {
       expiredConventions += 1;
     } else if (
+      expiry.alertLevel === "URGENT_7" ||
       expiry.alertLevel === "URGENT_30" ||
       expiry.alertLevel === "WARNING_60" ||
       expiry.alertLevel === "NOTICE_90"
@@ -387,7 +388,7 @@ export async function computeSmartAlerts(
     }),
   ]);
 
-  // 1. Alertes déterministes d'échéance de conventions (90j / 60j / 30j / expirées)
+  // 1. Alertes déterministes d'échéance (90 / 60 / 30 / 7 j / expirées)
   for (const conv of conventions) {
     const expiry = computeConventionExpiry(conv.endDate, conv.status, now);
     if (expiry.alertLevel === "EXPIRED") {
@@ -397,6 +398,16 @@ export async function computeSmartAlerts(
         category: "CONVENTION_EXPIRY",
         title: `Convention expirée : ${conv.reference}`,
         description: `${conv.title} (${conv.community.name}) — ${expiry.alertLabel}.`,
+        resourceUrl: "/conventions",
+        communityName: conv.community.name,
+      });
+    } else if (expiry.alertLevel === "URGENT_7") {
+      alerts.push({
+        id: `conv-7-${conv.id}`,
+        severity: "CRITICAL",
+        category: "CONVENTION_EXPIRY",
+        title: `Échéance sous 7 jours : ${conv.reference}`,
+        description: `${conv.title} (${conv.community.name}) expire dans ${expiry.daysRemaining} jours.`,
         resourceUrl: "/conventions",
         communityName: conv.community.name,
       });

@@ -1,5 +1,6 @@
 export type ExpiryAlertLevel =
   | "EXPIRED"
+  | "URGENT_7"
   | "URGENT_30"
   | "WARNING_60"
   | "NOTICE_90"
@@ -47,6 +48,14 @@ export function computeConventionExpiry(
         daysRemaining < 0
           ? `Expirée depuis ${Math.abs(daysRemaining)} j`
           : "Expirée",
+    };
+  }
+
+  if (daysRemaining <= 7) {
+    return {
+      daysRemaining,
+      alertLevel: "URGENT_7",
+      alertLabel: `Échéance imminente (${daysRemaining} j)`,
     };
   }
 

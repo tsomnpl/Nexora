@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { Webhook } from "svix";
-import type { Role } from "@/generated/prisma/client";
 import { getPrisma } from "@/lib/db/prisma";
+import { resolveClerkWebhookRole } from "@/lib/auth/webhook-roles";
 
 interface ClerkWebhookEvent {
   type: string;
@@ -13,13 +13,6 @@ interface ClerkWebhookEvent {
     primary_email_address_id?: string | null;
     public_metadata?: { role?: string };
   };
-}
-
-function resolveRole(raw?: string): Role {
-  if (raw === "ADMIN_INSTITUT" || raw === "RESPONSABLE_COMMUNAUTE") {
-    return raw;
-  }
-  return "VISITEUR";
 }
 
 export async function POST(request: Request) {
@@ -71,6 +64,17 @@ export async function POST(request: Request) {
       [evt.data.first_name, evt.data.last_name].filter(Boolean).join(" ") ||
       email;
 
+    const matchedCommunity = await prisma.community.findFirst({
+      where: { responsibleEmail: { equals: email, mode: "insensitive" } },
+      select: { id: true },
+    });
+
+    const resolved = resolveClerkWebhookRole({
+      email,
+      metadataRole: evt.data.public_metadata?.role,
+      matchedCommunityId: matchedCommunity?.id ?? null,
+    });
+
     const existing = await prisma.user.findUnique({
       where: { clerkUserId: evt.data.id },
     });
@@ -81,32 +85,18 @@ export async function POST(request: Request) {
         data: {
           fullName,
           email,
-          ...(evt.data.public_metadata?.role
-            ? { role: resolveRole(evt.data.public_metadata.role) }
-            : {}),
+          role: resolved.role,
+          communityId: resolved.communityId,
         },
       });
     } else {
-      const matchedCommunity = await prisma.community.findFirst({
-        where: { responsibleEmail: { equals: email, mode: "insensitive" } },
-        select: { id: true },
-      });
-      const role = evt.data.public_metadata?.role
-        ? resolveRole(evt.data.public_metadata.role)
-        : matchedCommunity
-          ? "RESPONSABLE_COMMUNAUTE"
-          : "VISITEUR";
-
       await prisma.user.create({
         data: {
           clerkUserId: evt.data.id,
           fullName,
           email,
-          role,
-          communityId:
-            role === "RESPONSABLE_COMMUNAUTE"
-              ? (matchedCommunity?.id ?? null)
-              : null,
+          role: resolved.role,
+          communityId: resolved.communityId,
           isActive: true,
         },
       });

@@ -58,7 +58,13 @@ interface ConventionItem {
   isDemo: boolean;
   expiry: {
     daysRemaining: number;
-    alertLevel: "EXPIRED" | "URGENT_30" | "WARNING_60" | "NOTICE_90" | "OK";
+    alertLevel:
+      | "EXPIRED"
+      | "URGENT_7"
+      | "URGENT_30"
+      | "WARNING_60"
+      | "NOTICE_90"
+      | "OK";
     alertLabel: string;
   };
   document: {
@@ -72,6 +78,7 @@ interface ConventionItem {
 
 const EXPIRY_STYLE: Record<string, string> = {
   EXPIRED: "bg-red-100 text-red-700 border-red-200",
+  URGENT_7: "bg-red-100 text-red-800 border-red-400 font-semibold",
   URGENT_30: "bg-red-50 text-red-700 border-red-300 font-semibold",
   WARNING_60: "bg-amber-100 text-amber-800 border-amber-200",
   NOTICE_90: "bg-sky-100 text-sky-800 border-sky-200",
@@ -214,6 +221,7 @@ export function ConventionsClient({
   const urgentCount = conventions.filter(
     (c) =>
       c.expiry.alertLevel === "EXPIRED" ||
+      c.expiry.alertLevel === "URGENT_7" ||
       c.expiry.alertLevel === "URGENT_30" ||
       c.expiry.alertLevel === "WARNING_60",
   ).length;
