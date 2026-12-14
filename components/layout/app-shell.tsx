@@ -103,7 +103,7 @@ export function AppShell({
     ? [
         { href: "/admin", label: "Admin", icon: ShieldCheck },
         { href: "/dashboard", label: "Vue d'ensemble", icon: LayoutDashboard },
-        { href: "/communities", label: "Communautés", icon: Users },
+        { href: "/admin/communities", label: "Communautés", icon: Users },
         { href: "/events", label: "Événements", icon: CalendarDays },
         { href: "/admin/registrations", label: "Inscriptions", icon: UserCheck },
         { href: "/admin/venues", label: "Lieux & salles", icon: Globe },

@@ -13,6 +13,10 @@ import { assertSameOriginWrite } from "@/lib/security/csrf";
 import { createEventSchema, slugify } from "@/lib/validations/schemas";
 import { recordAuditLog } from "@/lib/audit/logger";
 import { createNotification } from "@/lib/notifications/service";
+import {
+  findRoomBookingConflicts,
+  formatRoomConflictMessage,
+} from "@/lib/events/room-conflicts";
 
 export async function GET(request: Request) {
   try {
@@ -121,6 +125,32 @@ export async function POST(request: Request) {
     });
     if (!community) {
       throw new AuthorizationError(404, "NOT_FOUND", "Communauté organisatrice introuvable.");
+    }
+
+    if (body.roomId) {
+      const room = await prisma.room.findFirst({
+        where: { id: body.roomId, isActive: true },
+        select: { id: true, name: true },
+      });
+      if (!room) {
+        throw new AuthorizationError(
+          400,
+          "INVALID_ROOM",
+          "Salle introuvable ou inactive. Utilisez uniquement des espaces validés, ou un lieu extérieur.",
+        );
+      }
+      const conflicts = await findRoomBookingConflicts(prisma, {
+        roomId: body.roomId,
+        startDate,
+        endDate,
+      });
+      if (conflicts.length > 0) {
+        throw new AuthorizationError(
+          409,
+          "ROOM_CONFLICT",
+          formatRoomConflictMessage(conflicts),
+        );
+      }
     }
 
     let slug = slugify(body.title);

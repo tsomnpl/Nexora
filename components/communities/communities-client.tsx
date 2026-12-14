@@ -16,6 +16,9 @@ import {
   FileCheck2,
   ChevronLeft,
   ChevronRight,
+  PauseCircle,
+  PlayCircle,
+  Trash2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -153,13 +156,70 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
   }
 
   async function handleArchive(id: string, name: string) {
-    if (!confirm(`Archiver la communauté « ${name} » ? Elle ne sera plus visible publiquement.`)) {
+    if (
+      !confirm(
+        `Archiver la communauté « ${name} » ? Elle ne sera plus visible publiquement (soft-delete).`,
+      )
+    ) {
       return;
     }
-    const res = await fetch(`/api/communities/${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/communities/${id}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "archive" }),
+    });
     if (res.ok) {
       await loadCommunities();
     }
+  }
+
+  async function handleSetStatus(
+    id: string,
+    name: string,
+    status: "ACTIVE" | "INACTIVE",
+  ) {
+    const label =
+      status === "INACTIVE"
+        ? `Désactiver « ${name} » (mise en veille) ?`
+        : `Réactiver « ${name} » ?`;
+    if (!confirm(label)) return;
+    const res = await fetch(`/api/communities/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    if (res.ok) {
+      await loadCommunities();
+    }
+  }
+
+  async function handlePurge(id: string, name: string) {
+    const typed = window.prompt(
+      `SUPPRESSION DÉFINITIVE de « ${name} » et de ses dépendances (événements, conventions liées, etc.).\n\nPour confirmer, saisissez exactement le nom de la communauté :`,
+    );
+    if (typed == null) return;
+    if (typed.trim() !== name) {
+      alert("Le nom saisi ne correspond pas. Suppression annulée.");
+      return;
+    }
+    if (
+      !confirm(
+        `Dernière confirmation : supprimer définitivement « ${name} » ? Cette action est journalisée.`,
+      )
+    ) {
+      return;
+    }
+    const res = await fetch(`/api/communities/${id}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "purge", confirmName: name }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      alert(data.error ?? "Suppression impossible.");
+      return;
+    }
+    await loadCommunities();
   }
 
   return (
@@ -484,8 +544,8 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2">
-                    <Link href={`/communities/${comm.id}`} className="flex-1">
+                  <div className="flex flex-col gap-2">
+                    <Link href={`/communities/${comm.id}`}>
                       <Button
                         variant="outline"
                         size="sm"
@@ -495,16 +555,56 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
                         <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
                       </Button>
                     </Link>
-                    {isAdmin && comm.status !== "ARCHIVED" && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleArchive(comm.id, comm.name)}
-                        title="Archiver cette communauté"
-                        className="text-slate-400 hover:text-red-600"
-                      >
-                        <Archive className="h-4 w-4" />
-                      </Button>
+                    {isAdmin && (
+                      <div className="flex items-center justify-end gap-1">
+                        {comm.status === "ACTIVE" && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() =>
+                              handleSetStatus(comm.id, comm.name, "INACTIVE")
+                            }
+                            title="Désactiver (veille)"
+                            className="text-slate-400 hover:text-amber-600"
+                          >
+                            <PauseCircle className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {(comm.status === "INACTIVE" ||
+                          comm.status === "ARCHIVED") && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() =>
+                              handleSetStatus(comm.id, comm.name, "ACTIVE")
+                            }
+                            title="Réactiver"
+                            className="text-slate-400 hover:text-emerald-600"
+                          >
+                            <PlayCircle className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {comm.status !== "ARCHIVED" && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleArchive(comm.id, comm.name)}
+                            title="Archiver"
+                            className="text-slate-400 hover:text-slate-700"
+                          >
+                            <Archive className="h-4 w-4" />
+                          </Button>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handlePurge(comm.id, comm.name)}
+                          title="Supprimer définitivement"
+                          className="text-slate-400 hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     )}
                   </div>
                 </div>

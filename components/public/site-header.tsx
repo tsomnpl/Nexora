@@ -9,10 +9,11 @@ import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/", label: "Accueil" },
-  { href: "/evenements", label: "Événements" },
+  { href: "/institut", label: "Institut" },
   { href: "/communautes", label: "Communautés" },
-  { href: "/institut", label: "L'Institut français" },
-  { href: "/proposer", label: "Proposer une activité" },
+  { href: "/evenements", label: "Événements" },
+  { href: "/lieux", label: "Lieux" },
+  { href: "/proposer", label: "Proposer" },
 ];
 
 export function PublicSiteHeader() {

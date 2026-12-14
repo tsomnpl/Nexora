@@ -157,13 +157,13 @@ export function DashboardClient({
 
       {/* KPIs principaux */}
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, i) => (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 7 }).map((_, i) => (
             <Skeleton key={i} className="h-32 rounded-xl" />
           ))}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card className="border-[#D8E0EA] border-t-2 border-t-[#082B59]">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="swiss-label">
@@ -222,6 +222,26 @@ export function DashboardClient({
             </CardContent>
           </Card>
 
+          <Card className="border-[#D8E0EA] border-t-2 border-t-[#00C6D7]">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="swiss-label">
+                Inscriptions publiques
+              </CardTitle>
+              <UserCheck className="h-4 w-4 text-[#00A3B4]" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-extrabold text-[#082B59] tabular-nums">
+                {k.publicRegistrations}
+              </div>
+              <p className="mt-1 text-xs text-slate-600">
+                Présences (ATTENDED) :{" "}
+                <span className="font-semibold text-[#082B59] tabular-nums">
+                  {k.attendedFromRegistrations}
+                </span>
+              </p>
+            </CardContent>
+          </Card>
+
           <Card className="border-[#D8E0EA] border-t-2 border-t-[#082B59]">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="swiss-label">
@@ -246,19 +266,21 @@ export function DashboardClient({
           <Card className="border-[#D8E0EA] border-t-2 border-t-[#082B59]">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="swiss-label">
-                Rapports & Propositions
+                Propositions en attente
               </CardTitle>
               <FileBarChart2 className="h-4 w-4 text-[#00A3B4]" />
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-extrabold text-[#082B59] tabular-nums">
-                {k.reportsCount}
+                {k.pendingProposals}
               </div>
               <p className="mt-1 text-xs text-slate-600">
-                Propositions en attente :{" "}
+                Rapports :{" "}
                 <span className="font-semibold text-[#082B59] tabular-nums">
-                  {k.proposedEvents}
+                  {k.reportsCount}
                 </span>
+                {" · "}
+                période : {k.proposedEvents} proposés
               </p>
             </CardContent>
           </Card>
@@ -268,9 +290,16 @@ export function DashboardClient({
       {/* Méthodologie de calcul — bandeau rectangulaire discret */}
       <div className="swiss-banner flex items-start gap-2.5 px-4 py-3 text-xs text-slate-700">
         <Info className="h-4 w-4 text-[#082B59] shrink-0 mt-0.5" />
-        <div>
-          <strong className="text-[#082B59]">Méthodologie :</strong>{" "}
-          {metrics.methodology.cumulativeParticipants}
+        <div className="space-y-1">
+          <div>
+            <strong className="text-[#082B59]">Participations :</strong>{" "}
+            {metrics.methodology.cumulativeParticipants}
+          </div>
+          <div>
+            <strong className="text-[#082B59]">Inscriptions :</strong>{" "}
+            {metrics.methodology.publicRegistrations}{" "}
+            {metrics.methodology.attendedFromRegistrations}
+          </div>
         </div>
       </div>
 
