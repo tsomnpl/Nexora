@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/lib/db/prisma";
 import { createPublicRegistration } from "@/lib/events/registrations";
-import { assertSameOriginWrite, checkRateLimit } from "@/lib/security/csrf";
+import {
+  assertSameOriginWrite,
+  checkRateLimit,
+  clientIpFromRequest,
+} from "@/lib/security/csrf";
 import { handleApiError } from "@/lib/permissions/rbac";
 import { createNotification } from "@/lib/notifications/service";
 
@@ -18,9 +22,7 @@ const schema = z.object({
 export async function POST(request: Request) {
   try {
     assertSameOriginWrite(request);
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      "anonymous";
+    const ip = clientIpFromRequest(request);
     checkRateLimit(`public-reg:${ip}`, 12, 60_000);
 
     const body = schema.parse(await request.json());

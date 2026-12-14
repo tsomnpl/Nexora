@@ -153,6 +153,11 @@ export function AppShell({
         },
         { href: "/users", label: "Utilisateurs", icon: ShieldCheck },
         { href: "/audit", label: "Journal d'activité", icon: History },
+        {
+          href: "/admin/settings/security",
+          label: "Sécurité & Passkeys",
+          icon: ShieldCheck,
+        },
         { href: "/settings", label: "Paramètres", icon: Settings },
       ]
     : isResponsable

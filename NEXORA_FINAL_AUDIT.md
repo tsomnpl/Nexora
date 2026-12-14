@@ -3,9 +3,11 @@
 **Date :** 14 décembre 2026 (Africa/Lome)  
 **Dépôt :** https://github.com/tsomnpl/Nexora  
 **Origin :** `don-de-dieu-tchiwanou/nexora`  
-**Commit audité (local = Origin = GitHub) :** `ea77431` (`Add NEXORA brand favicon…`)  
+**Commit audité initial :** `ea77431` (`Add NEXORA brand favicon…`)  
+**Mise à jour corrections finales + livrables :** 14 décembre 2026 (Africa/Lome) — voir PARTIE « Corrections finales »  
 **App :** https://nexora-6251.apps.grok.bot (privée Cursor)  
-**Signature :** Connecter les communautés. Mesurer l'impact.
+**Signature :** Connecter les communautés. Mesurer l'impact.  
+**Livrables jury :** `docs/submission/`
 
 ---
 
@@ -14,7 +16,7 @@
 | Preuve | Résultat |
 |---|---|
 | `npm run typecheck` | OK |
-| `npm test` (Vitest) | **24/24** OK |
+| `npm test` (Vitest) | **29/29** OK (était 24/24 avant corrections finales) |
 | Revue statique routes `app/` + `app/api/` | 75 fichiers page/route inventoriés |
 | Revue modèles Prisma + migrations `001`→`008` | OK |
 | Navigateur E2E (Playwright / parcours manuel jury) | **Non exécuté dans cet audit** |
@@ -191,7 +193,7 @@ Source code : `lib/public/institut.ts` + `/institut`.
 | `/admin` réservé | 🟢 | `isAdmin` layout |
 | Hub admin communautés/events/users/inscriptions/lieux/tickets/audit | 🟢 | pages |
 | Conventions | 🟢 | `/conventions` (pas sous `/admin/` path mais admin/responsable) |
-| Paramètres sécurité admin dédiés `/admin/settings/security` | 🔴 | Fonction passkeys sous `/settings` |
+| Paramètres sécurité admin dédiés `/admin/settings/security` | 🟢 | Alias admin + `PasskeysAdminPanel` (step-up toujours 🔴) |
 
 ---
 
@@ -204,7 +206,7 @@ Source code : `lib/public/institut.ts` + `/institut`.
 | Domaines / origines | 🟠 | dérivés de la requête | Documenter WEBAUTHN_* prod |
 | HTTPS prod | 🟢 | apps.grok.bot | — |
 | Intégration app | 🟢 | `/settings` panel admin | — |
-| Route `/admin/settings/security` | 🔴 | Absente | Alias ou déplacer UI |
+| Route `/admin/settings/security` | 🟢 | Page admin + lien nav / hub | Step-up non inclus |
 | Enregistrer / lister / supprimer / vérifier | 🟢 | API + UI | E2E device ⚪ |
 | Renommer passkey | 🔴 | Non | Ajouter |
 | Méthode récupération dédiée | 🟠 | Clerk/Cursor login reste | Documenter |
@@ -228,7 +230,7 @@ Source code : `lib/public/institut.ts` + `/institut`.
 | Identité connectée / invité rate-limité | 🟢 | API POST |
 | Confirmation + référence unique | 🟢 | Vitest référence |
 | `/admin/tickets` liste / recherche / filtres statut | 🟢 | UI |
-| Filtre catégorie / priorité UI dédiés | 🟠 | champs + API ; filtres UI statut/q prioritaires |
+| Filtre catégorie / priorité UI dédiés | 🟢 | selects catégorie + priorité + compteurs |
 | Claim atomique + blocage concurrent + historique attribution | 🟢 | Vitest double claim |
 | Réattribution | 🟢 | `reassignSupportTicket` |
 | Statuts OPEN / IN_PROGRESS / WAITING_USER / RESOLVED / CLOSED | 🟢 | enum + UI FR |
@@ -271,8 +273,8 @@ Source code : `lib/public/institut.ts` + `/institut`.
 | Conservation / anonymisation contrôlée | 🟠 | Documenté partiellement |
 | Loi 2019-014 | 🟠 | Mentions ; pas d’outil DSAR |
 | RBAC serveur / validation Zod / XSS React / SQL Prisma | 🟢 | — |
-| CSRF | 🔵 | Bloque cross-site explicite ; **autorise header absent** (revue sécu) |
-| Rate limit | 🔵 | In-memory + XFF spoofable (revue sécu) |
+| CSRF | 🔵 | Bloque cross-site explicite ; **autorise header absent** (intentionnel, documenté + Vitest) |
+| Rate limit | 🟠 | In-memory ; IP = **dernier** hop XFF (Vitest) — spoof total tant que le proxy n’écrase pas XFF |
 | Fichiers / URLs signées / secrets serveur / audit | 🟢 | Vitest URL |
 | Backup DB | 🟠 | Postgres plateforme ; procédure non documentée ici |
 | Dépendances | 🟠 | npm audit non traité dans cet audit |
@@ -355,33 +357,41 @@ Source code : `lib/public/institut.ts` + `/institut`.
 | Sécurité | **~72 %** (CSRF/RL/DSAR/emailVerified) |
 | Portail public | **~90 %** code ; E2E ⚪ |
 | Administratif | **~90 %** |
-| Passkeys | **~45 %** (enrôlement oui ; step-up / route / hardware non) |
-| Support tickets | **~92 %** |
-| Préparation jury | **~65 %** (manque vidéo, comptes démo formalisés, E2E) |
+| Passkeys | **~55 %** (enrôlement + route admin security ; step-up / hardware non) |
+| Support tickets | **~95 %** |
+| Préparation jury | **~85 %** (docs `docs/submission/` OK ; manque vidéo, captures, comptes démo) |
 
 ---
 
-## Priorités finales
+## Corrections finales réalisées (sans rebuild)
 
-### P0 — Bloquant
-1. 🔵 Durcir CSRF (politique header manquant) si app devient Public.  
-2. 🔵 Rate-limit non spoofable (ne pas se fier au 1er `X-Forwarded-For`).  
-3. 🔵 `emailTrustedForRoles` / `emailVerified` Cursor.  
-4. Vérifier secrets prod (`NEXORA_ADMIN_EMAILS`, Clerk, Rodium) avant jury.
+| Correction | Statut |
+|---|---|
+| `/admin/settings/security` + lien nav/hub | ✅ |
+| Filtres tickets catégorie / priorité + messages confirmation | ✅ |
+| UX inscription (complet / deadline / messages) | ✅ |
+| Demande de correction événement (`moderationNote` + notif) | ✅ |
+| Rate-limit : dernier hop XFF | ✅ (+ Vitest) |
+| Confiance e-mail privilégié si `emailVerified === false` | ✅ (+ Vitest) |
+| CSRF header absent | ⏸️ Laissé intentionnel (documenté + Vitest) |
+| DSAR / OCR / STT / TTS / QR / step-up / facial | ⏸️ Reportés |
+| Livrables `docs/submission/*` + `DOSSIER_SOUMISSION.md` | ✅ |
 
-### P1 — Indispensable
-1. DSAR (export / suppression données personnelles).  
-2. Workflow « demande de correction » événement.  
-3. Annulation d’inscription publique.  
-4. Passkeys : soit finaliser step-up + `/admin/settings/security` + guide, soit **ne pas annoncer** la 2FA comme livrée.  
-5. Parcours E2E smoke (visiteur / responsable / admin).  
-6. Historique multi-cycles conventions (si exigé cahier).
+---
 
-### P2 — Important
-1. Upload affiche / photos salles (fichier).  
-2. Filtres tickets catégorie/priorité plus complets.  
-3. Comptes démo jury + scénario.  
-4. Confirmer infos IFT auprès source officielle (retirer « à confirmer »).
+## Priorités restantes
+
+### P0 — Avant jury (manuel / config)
+1. Vérifier secrets prod (`NEXORA_ADMIN_EMAILS`, Clerk, Rodium).  
+2. Captures, comptes démo, vidéo 3–5 min (`SCENARIO_DEMONSTRATION.md`).  
+3. Si l’app devient **Public** : revoir politique CSRF (header manquant).
+
+### P1 — Post-hackathon
+1. DSAR.  
+2. Annulation d’inscription publique.  
+3. Step-up Passkeys (si exigé).  
+4. E2E smoke.  
+5. Historique multi-cycles conventions.
 
 ### P3 — Innovation (ne pas vendre comme faites)
 STT, TTS, OCR, QR présence, radar santé, offline PWA avancé, facial caméra.
@@ -390,20 +400,10 @@ STT, TTS, OCR, QR présence, radar santé, offline PWA avancé, facial caméra.
 
 ## Ce qu’on peut présenter au jury
 
-**Oui (avec démo live) :** portail public, registre communautés, proposition→validation→publication, inscriptions + code, conventions + alertes J-90…J-7 + docs signés, dashboard KPIs PG, admin hub, tickets internes claim exclusif, notifs Postgres, assistant Rodium/FAQ si clé, allowlist admin, favicon marque.
+**Oui (avec démo live) :** portail public, registre communautés, proposition→validation / corrections→publication, inscriptions + code + état complet, conventions + alertes, dashboard, admin hub, tickets internes (filtres + claim), notifs Postgres, Passkeys admin **optionnelles** (`/admin/settings/security`), Rodium/FAQ si clé, docs de soumission.
 
-**Ne pas annoncer comme terminés :** Passkeys « 2FA obligatoire », OCR, QR check-in, bilan audio, radar, DSAR self-service, e-mails transactionnels, correction événement formalisée, annulation inscription self-service.
-
----
-
-## Plan de correction ordonné (après audit — pas de rebuild)
-
-1. Correctifs sécu 🔵 (CSRF / RL / emailVerified) si go Public ou exigence jury.  
-2. DSAR minimal + annulation inscription + workflow correction event.  
-3. Smoke E2E + comptes démo + scénario 5 min.  
-4. Passkeys : documenter « optionnel admin `/settings` » **ou** implémenter step-up.  
-5. Innovations P3 seulement si temps restant.
+**Ne pas annoncer comme terminés :** Passkeys « 2FA obligatoire », OCR, QR check-in, bilan audio, radar, DSAR self-service, e-mails transactionnels.
 
 ---
 
-**Conclusion :** NEXORA couvre le **cœur du problème hackathon** (centraliser communautés, activités, conventions, impact) avec un **support tickets interne solide**. Les **innovations multimodales** et la **2FA passkey obligatoire** ne sont pas au niveau « validé et testé ». Évaluer sur le fonctionnement réel ci-dessus, pas sur la liste marketing des innovations.
+**Conclusion :** NEXORA est **stable, cohérent et documenté pour la soumission**. Le cœur hackathon (communautés, activités, conventions, impact, support) est opérationnel. Les innovations multimodales et la 2FA passkey obligatoire restent reportées. Prêt pour soumission sous réserve des éléments manuels (captures, comptes démo, vidéo).

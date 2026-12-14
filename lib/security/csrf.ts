@@ -21,6 +21,27 @@ export function assertSameOriginWrite(request: Request): void {
   }
 }
 
+/**
+ * Clé client pour rate-limit. Avec X-Forwarded-For, on utilise le **dernier**
+ * hop non vide (ajouté par le proxy de confiance) plutôt que le premier
+ * (spoofable par le client).
+ */
+export function clientIpFromRequest(request: Request): string {
+  const xff = request.headers.get("x-forwarded-for");
+  if (xff) {
+    const parts = xff
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (parts.length > 0) {
+      return parts[parts.length - 1]!;
+    }
+  }
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+  return "anonymous";
+}
+
 export function checkRateLimit(
   key: string,
   maxRequests: number,

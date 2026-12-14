@@ -36,6 +36,29 @@ export default async function PublicEventDetailPage({
     [event.venue?.name, event.room?.name].filter(Boolean).join(" · ") ||
     event.location;
 
+  const registered = event._count.registrations ?? 0;
+  const isFull =
+    event.capacity != null && registered >= event.capacity;
+  const deadlinePassed = Boolean(
+    event.registrationDeadline &&
+      event.registrationDeadline.getTime() < Date.now(),
+  );
+  const eventPast =
+    event.status === "COMPLETED" ||
+    event.startDate.getTime() < Date.now() - 6 * 3600_000;
+  const registrationClosed = deadlinePassed || eventPast;
+  const closedReason = isFull
+    ? "La capacité d'accueil de cet événement est atteinte."
+    : deadlinePassed
+      ? "La date limite d'inscription est dépassée."
+      : eventPast
+        ? "Les inscriptions sont closes (événement passé ou terminé)."
+        : null;
+  const spotsLeft =
+    event.capacity != null
+      ? Math.max(0, event.capacity - registered)
+      : null;
+
   return (
     <div className="min-h-screen bg-white text-slate-900">
       <PublicSiteHeader viewer={viewer} />
@@ -111,10 +134,8 @@ export default async function PublicEventDetailPage({
             <div>
               <dt className="text-xs text-[#64748B]">Capacité</dt>
               <dd className="font-semibold text-[#082B59]">
-                {event.capacity} places
-                {event._count.registrations != null
-                  ? ` · ${event._count.registrations} inscrits`
-                  : ""}
+                {event.capacity} places · {registered} inscrits
+                {isFull ? " · Complet" : ""}
               </dd>
             </div>
           ) : null}
@@ -123,6 +144,7 @@ export default async function PublicEventDetailPage({
               <dt className="text-xs text-[#64748B]">Limite d&apos;inscription</dt>
               <dd className="font-semibold text-[#082B59]">
                 {formatPublicDateFr(event.registrationDeadline)}
+                {deadlinePassed ? " · Clôturée" : ""}
               </dd>
             </div>
           ) : null}
@@ -137,6 +159,10 @@ export default async function PublicEventDetailPage({
         <EventRegistrationForm
           eventId={event.id}
           externalUrl={event.externalRegistrationUrl}
+          isFull={isFull}
+          registrationClosed={registrationClosed}
+          closedReason={closedReason}
+          spotsLeft={spotsLeft}
         />
       </main>
     </div>

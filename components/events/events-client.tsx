@@ -61,7 +61,7 @@ interface EventItem {
   recommendations: string | null;
   participantCount: number;
   uniqueParticipantCount: number | null;
-  status: "PROPOSE" | "APPROVED" | "COMPLETED" | "CANCELLED";
+  status: "PROPOSE" | "APPROVED" | "REJECTED" | "COMPLETED" | "CANCELLED";
   visibility: "PUBLIC" | "PRIVATE";
   reportContent: string | null;
   isDemo: boolean;
@@ -70,6 +70,7 @@ interface EventItem {
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
   PROPOSE: { label: "Proposé", cls: "bg-amber-100 text-amber-800 border-amber-200" },
   APPROVED: { label: "Validé", cls: "bg-sky-100 text-sky-800 border-sky-200" },
+  REJECTED: { label: "Refusé", cls: "bg-red-100 text-red-800 border-red-200" },
   COMPLETED: { label: "Réalisé", cls: "bg-emerald-100 text-emerald-800 border-emerald-200" },
   CANCELLED: { label: "Annulé", cls: "bg-slate-100 text-slate-600 border-slate-200" },
 };
@@ -192,16 +193,54 @@ export function EventsClient({
 
   async function handleQuickStatus(
     eventId: string,
-    status: "APPROVED" | "COMPLETED" | "CANCELLED",
+    status: "APPROVED" | "COMPLETED" | "CANCELLED" | "REJECTED",
+    extra?: { rejectionReason?: string; moderationNote?: string },
   ) {
+    const confirmMsg =
+      status === "APPROVED"
+        ? "Valider cette proposition et la publier si elle est publique ?"
+        : status === "CANCELLED"
+          ? "Annuler cet événement ? Il ne sera plus ouvert aux inscriptions."
+          : status === "REJECTED"
+            ? "Refuser cette proposition ?"
+            : null;
+    if (confirmMsg && !confirm(confirmMsg)) return;
+
     const res = await fetch(`/api/events/${eventId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, ...extra }),
     });
-    if (res.ok) {
-      await loadEvents();
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      alert(data.error ?? "Action impossible.");
+      return;
     }
+    await loadEvents();
+  }
+
+  async function handleRequestChanges(eventId: string, title: string) {
+    const note = window.prompt(
+      `Demande de corrections pour « ${title} ».\nDécrivez les points à améliorer (le statut reste « en attente ») :`,
+    );
+    if (note === null) return;
+    const trimmed = note.trim();
+    if (trimmed.length < 5) {
+      alert("Indiquez une note de correction (5 caractères minimum).");
+      return;
+    }
+    const res = await fetch(`/api/events/${eventId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ moderationNote: trimmed, status: "PROPOSE" }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      alert(data.error ?? "Impossible d'enregistrer la demande de correction.");
+      return;
+    }
+    alert("Demande de correction enregistrée. Le responsable a été notifié.");
+    await loadEvents();
   }
 
   function openReportDialog(evt: EventItem) {
@@ -669,8 +708,29 @@ export function EventsClient({
                                 </Button>
                                 <Button
                                   size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    handleRequestChanges(evt.id, evt.title)
+                                  }
+                                  className="h-7 px-2 text-xs border-amber-300 text-amber-800 hover:bg-amber-50"
+                                >
+                                  Corrections
+                                </Button>
+                                <Button
+                                  size="sm"
                                   variant="ghost"
-                                  onClick={() => handleQuickStatus(evt.id, "CANCELLED")}
+                                  title="Refuser"
+                                  onClick={() => {
+                                    const reason = window.prompt(
+                                      "Motif du refus (affiché au responsable) :",
+                                    );
+                                    if (reason === null) return;
+                                    handleQuickStatus(evt.id, "REJECTED", {
+                                      rejectionReason:
+                                        reason.trim() ||
+                                        "Proposition refusée par l'administration.",
+                                    });
+                                  }}
                                   className="h-7 px-2 text-xs text-red-600 hover:bg-red-50"
                                 >
                                   <XCircle className="h-3.5 w-3.5" />

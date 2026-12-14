@@ -135,6 +135,9 @@ export default async function AdminHomePage() {
             <Link href="/admin/events" className="text-[#164E8A] underline">
               Modérer les événements
             </Link>
+            <Link href="/admin/tickets" className="text-[#164E8A] underline">
+              Tickets support
+            </Link>
             <Link href="/admin/users" className="text-[#164E8A] underline">
               Utilisateurs
             </Link>
@@ -143,6 +146,12 @@ export default async function AdminHomePage() {
             </Link>
             <Link href="/admin/registrations" className="text-[#164E8A] underline">
               Inscriptions
+            </Link>
+            <Link
+              href="/admin/settings/security"
+              className="text-[#164E8A] underline"
+            >
+              Sécurité &amp; Passkeys
             </Link>
           </div>
         </CardContent>

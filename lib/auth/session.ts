@@ -8,6 +8,7 @@ import {
   isAdminAllowlistConfigured,
   shouldGrantAdminRole,
 } from "@/lib/auth/admin-emails";
+import { isEmailTrustedForPrivilegedRoles } from "@/lib/auth/email-trust";
 
 export interface AuthenticatedUser {
   id: string;
@@ -97,7 +98,9 @@ async function resolveOperationalRole(params: {
   emailVerified: boolean;
   metadataRole: Role | null;
 }): Promise<{ role: Role; communityId: string | null }> {
-  if (shouldGrantAdminRole(params.email)) {
+  // Allowlist admin uniquement si l'e-mail est considéré comme digne de confiance
+  // (vérifié, ou absent de preuve négative sous Cursor — voir email-trust).
+  if (params.emailVerified && shouldGrantAdminRole(params.email)) {
     return { role: "ADMIN_INSTITUT", communityId: null };
   }
 
@@ -298,17 +301,15 @@ async function resolveCursorIdentityUser(
 
   const previewKey = `cursor_preview_${identity.sub}`;
   const preferredEmail = identity.email?.trim() || "";
-  // Sur app Cursor privée, le gate a déjà authentifié la personne :
-  // on utilise l'e-mail d'identité pour l'allowlist admin même si
-  // emailVerified n'est pas encore renseigné par le fournisseur.
-  const emailVerified = Boolean(identity.emailVerified && preferredEmail);
   const fullName = identity.name?.trim() || "Utilisateur NEXORA";
   const emailForRole = preferredEmail
     ? preferredEmail
     : uniqueFallbackEmail(identity.sub, preferredEmail);
-  const emailTrustedForRoles =
-    Boolean(preferredEmail) &&
-    (emailVerified || Boolean(process.env.CURSOR_APP_ID?.trim()));
+  const emailTrustedForRoles = isEmailTrustedForPrivilegedRoles({
+    preferredEmail,
+    identityEmailVerified: identity.emailVerified,
+    cursorAppId: process.env.CURSOR_APP_ID,
+  });
 
   let dbUser = await prisma.user.findUnique({
     where: { clerkUserId: previewKey },
@@ -377,7 +378,9 @@ async function resolveCursorIdentityUser(
 
   const synced = await syncUserRole(asDbUser(dbUser), {
     email: preferredEmail || dbUser.email,
-    emailVerified: emailTrustedForRoles || Boolean(dbUser.email.includes("@")),
+    // Ne pas réintroduire la confiance via un simple « email contient @ »
+    // lorsque l'identité signale explicitement un e-mail non vérifié.
+    emailVerified: emailTrustedForRoles,
     metadataRole: null,
     fullName,
   });

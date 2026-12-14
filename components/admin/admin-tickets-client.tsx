@@ -89,6 +89,10 @@ export function AdminTicketsClient({
 }) {
   const [tickets, setTickets] = useState(initialTickets);
   const [filter, setFilter] = useState<"ALL" | TicketRow["status"]>("ALL");
+  const [categoryFilter, setCategoryFilter] = useState<"ALL" | string>("ALL");
+  const [priorityFilter, setPriorityFilter] = useState<
+    "ALL" | TicketRow["priority"]
+  >("ALL");
   const [q, setQ] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(
     () =>
@@ -102,6 +106,7 @@ export function AdminTicketsClient({
   const [reassignTo, setReassignTo] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const [detailMessages, setDetailMessages] = useState<
     Array<{
       id: string;
@@ -112,9 +117,25 @@ export function AdminTicketsClient({
     }>
   >([]);
 
+  const counts = useMemo(() => {
+    const open = tickets.filter((t) =>
+      ["OPEN", "IN_PROGRESS", "WAITING_USER", "CLAIMED"].includes(t.status),
+    ).length;
+    const high = tickets.filter(
+      (t) => t.priority === "HIGH" && t.status !== "CLOSED" && t.status !== "RESOLVED",
+    ).length;
+    return { total: tickets.length, open, high };
+  }, [tickets]);
+
   const filtered = useMemo(() => {
     let list = tickets;
     if (filter !== "ALL") list = list.filter((t) => t.status === filter);
+    if (categoryFilter !== "ALL") {
+      list = list.filter((t) => t.category === categoryFilter);
+    }
+    if (priorityFilter !== "ALL") {
+      list = list.filter((t) => t.priority === priorityFilter);
+    }
     if (q.trim()) {
       const s = q.trim().toLowerCase();
       list = list.filter(
@@ -126,7 +147,7 @@ export function AdminTicketsClient({
       );
     }
     return list;
-  }, [tickets, filter, q]);
+  }, [tickets, filter, categoryFilter, priorityFilter, q]);
 
   const selected = tickets.find((t) => t.id === selectedId) ?? null;
 
@@ -166,6 +187,7 @@ export function AdminTicketsClient({
     if (!selected) return;
     setBusy(true);
     setError(null);
+    setSuccess(null);
     try {
       const res = await fetch(`/api/support/tickets/${selected.id}`, {
         method: "PATCH",
@@ -181,6 +203,24 @@ export function AdminTicketsClient({
       await loadDetail(selected.id);
       setNote("");
       setReply("");
+      const action = String(payload.action ?? "");
+      if (action === "claim") {
+        setSuccess("Ticket attribué. Notification interne envoyée.");
+      } else if (action === "resolve") {
+        setSuccess("Ticket marqué comme résolu.");
+      } else if (action === "reassign") {
+        setSuccess("Ticket réattribué. Notification interne envoyée.");
+      } else if (action === "message") {
+        setSuccess(
+          payload.isInternal
+            ? "Note interne enregistrée."
+            : "Réponse enregistrée. L’auteur a été notifié dans NEXORA.",
+        );
+      } else if (action === "release") {
+        setSuccess("Ticket libéré.");
+      } else if (action === "status") {
+        setSuccess("Statut du ticket mis à jour.");
+      }
     } catch {
       setError("Erreur réseau.");
     } finally {
@@ -198,6 +238,11 @@ export function AdminTicketsClient({
         <p className="text-sm text-[#64748B]">
           Notifications internes NEXORA uniquement — prise en charge exclusive
           entre administrateurs.
+        </p>
+        <p className="mt-1 text-xs text-[#94A3B8]">
+          {counts.total} ticket{counts.total > 1 ? "s" : ""} · {counts.open}{" "}
+          ouvert{counts.open > 1 ? "s" : ""}
+          {counts.high > 0 ? ` · ${counts.high} priorité haute` : ""}
         </p>
       </div>
 
@@ -234,10 +279,51 @@ export function AdminTicketsClient({
         ))}
       </div>
 
+      <div className="flex flex-wrap gap-2 items-center">
+        <select
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          className="rounded-[6px] border border-[#D8E0EA] px-2 py-1.5 text-xs"
+          aria-label="Filtrer par catégorie"
+        >
+          <option value="ALL">Toutes les catégories</option>
+          {TICKET_CATEGORIES.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+        <select
+          value={priorityFilter}
+          onChange={(e) =>
+            setPriorityFilter(e.target.value as "ALL" | TicketRow["priority"])
+          }
+          className="rounded-[6px] border border-[#D8E0EA] px-2 py-1.5 text-xs"
+          aria-label="Filtrer par priorité"
+        >
+          <option value="ALL">Toutes les priorités</option>
+          {(Object.keys(TICKET_PRIORITY_LABELS) as TicketRow["priority"][]).map(
+            (p) => (
+              <option key={p} value={p}>
+                {TICKET_PRIORITY_LABELS[p]}
+              </option>
+            ),
+          )}
+        </select>
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-12">
         <div className="lg:col-span-5 space-y-2">
           {filtered.length === 0 ? (
-            <p className="text-sm text-[#64748B]">Aucun ticket.</p>
+            <div className="rounded-[8px] border border-dashed border-[#D8E0EA] bg-[#F8FAFC] px-4 py-8 text-center">
+              <p className="text-sm font-medium text-[#082B59]">
+                Aucun ticket correspondant
+              </p>
+              <p className="mt-1 text-xs text-[#64748B]">
+                Modifiez les filtres ou la recherche, ou attendez une nouvelle
+                demande de support.
+              </p>
+            </div>
           ) : (
             filtered.map((t) => (
               <button
@@ -340,6 +426,11 @@ export function AdminTicketsClient({
                   <div className="flex items-start gap-2 text-red-700 text-xs">
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     {error}
+                  </div>
+                ) : null}
+                {success ? (
+                  <div className="rounded-[6px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                    {success}
                   </div>
                 ) : null}
 

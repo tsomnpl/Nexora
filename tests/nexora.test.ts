@@ -13,7 +13,11 @@ import {
   canManageUsers,
 } from "@/lib/permissions/rbac";
 import { computeConventionExpiry } from "@/lib/conventions/alerts";
-import { assertSameOriginWrite } from "@/lib/security/csrf";
+import {
+  assertSameOriginWrite,
+  clientIpFromRequest,
+} from "@/lib/security/csrf";
+import { isEmailTrustedForPrivilegedRoles } from "@/lib/auth/email-trust";
 import { callRodiumChat } from "@/lib/ai/rodium";
 import { buildCsvDocument } from "@/lib/exports/csv";
 import { generateInstitutionalReportPdf } from "@/lib/exports/pdf";
@@ -275,6 +279,69 @@ describe("NEXORA — Sécurité CSRF Sec-Fetch-Site", () => {
       headers: { "sec-fetch-site": "same-origin" },
     });
     expect(() => assertSameOriginWrite(sameOriginReq)).not.toThrow();
+  });
+
+  it("autorise une écriture sans en-tête Sec-Fetch-Site (comportement intentionnel)", () => {
+    const bare = new Request("http://localhost/api/events", { method: "POST" });
+    expect(() => assertSameOriginWrite(bare)).not.toThrow();
+  });
+});
+
+describe("NEXORA — Rate-limit IP (dernier hop XFF)", () => {
+  it("utilise le dernier hop X-Forwarded-For, pas le premier spoofable", () => {
+    const req = new Request("http://localhost/api/public/registrations", {
+      method: "POST",
+      headers: {
+        "x-forwarded-for": "1.2.3.4, 10.0.0.1, 203.0.113.9",
+      },
+    });
+    expect(clientIpFromRequest(req)).toBe("203.0.113.9");
+  });
+
+  it("retombe sur x-real-ip puis anonymous", () => {
+    const withReal = new Request("http://localhost/x", {
+      headers: { "x-real-ip": "198.51.100.7" },
+    });
+    expect(clientIpFromRequest(withReal)).toBe("198.51.100.7");
+    expect(clientIpFromRequest(new Request("http://localhost/x"))).toBe(
+      "anonymous",
+    );
+  });
+});
+
+describe("NEXORA — Confiance e-mail pour rôles privilégiés", () => {
+  it("refuse un e-mail explicitement non vérifié même avec CURSOR_APP_ID", () => {
+    expect(
+      isEmailTrustedForPrivilegedRoles({
+        preferredEmail: "admin@example.com",
+        identityEmailVerified: false,
+        cursorAppId: "app_123",
+      }),
+    ).toBe(false);
+  });
+
+  it("accepte un e-mail vérifié, ou non renseigné sous Cursor", () => {
+    expect(
+      isEmailTrustedForPrivilegedRoles({
+        preferredEmail: "admin@example.com",
+        identityEmailVerified: true,
+        cursorAppId: null,
+      }),
+    ).toBe(true);
+    expect(
+      isEmailTrustedForPrivilegedRoles({
+        preferredEmail: "admin@example.com",
+        identityEmailVerified: undefined,
+        cursorAppId: "app_123",
+      }),
+    ).toBe(true);
+    expect(
+      isEmailTrustedForPrivilegedRoles({
+        preferredEmail: "admin@example.com",
+        identityEmailVerified: undefined,
+        cursorAppId: null,
+      }),
+    ).toBe(false);
   });
 });
 

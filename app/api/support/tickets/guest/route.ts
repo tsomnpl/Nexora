@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { assertSameOriginWrite, checkRateLimit } from "@/lib/security/csrf";
+import {
+  assertSameOriginWrite,
+  checkRateLimit,
+  clientIpFromRequest,
+} from "@/lib/security/csrf";
 import {
   addTicketMessage,
   getTicketByGuestProof,
@@ -26,9 +30,7 @@ const replySchema = lookupSchema.extend({
 export async function POST(request: Request) {
   try {
     assertSameOriginWrite(request);
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      "anon";
+    const ip = clientIpFromRequest(request);
     checkRateLimit(`support-guest:${ip}`, 20, 60_000);
 
     const json = await request.json();

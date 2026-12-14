@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isAdmin } from "@/lib/permissions/rbac";
-import { assertSameOriginWrite, checkRateLimit } from "@/lib/security/csrf";
+import {
+  assertSameOriginWrite,
+  checkRateLimit,
+  clientIpFromRequest,
+} from "@/lib/security/csrf";
 import {
   createSupportTicket,
   listSupportTickets,
@@ -79,10 +83,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     assertSameOriginWrite(request);
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      request.headers.get("x-real-ip") ||
-      "anon";
+    const ip = clientIpFromRequest(request);
     // Rate-limit anti-abus (invités + connectés)
     checkRateLimit(`support-ticket:${ip}`, 8, 60_000);
 

@@ -277,6 +277,20 @@ export async function PATCH(
           resourceUrl: "/events",
         });
       }
+    } else if (
+      parsed.moderationNote?.trim() &&
+      existing.status === "PROPOSE" &&
+      (!parsed.status || parsed.status === "PROPOSE")
+    ) {
+      // Demande de correction sans changer le statut (reste PROPOSE).
+      await createNotification({
+        targetRole: "RESPONSABLE_COMMUNAUTE",
+        communityId: existing.communityId,
+        category: "EVENT_NEEDS_CHANGES",
+        title: `Corrections demandées : ${updated.title}`,
+        message: parsed.moderationNote.trim(),
+        resourceUrl: "/events",
+      });
     }
 
     await recordAuditLog({

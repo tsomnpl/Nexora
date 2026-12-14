@@ -87,6 +87,7 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
   const [totalPages, setTotalPages] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   const form = useForm<CommunityFormValues>({
     resolver: zodResolver(communityFormSchema),
@@ -156,43 +157,71 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
   async function handleArchive(id: string, name: string) {
     if (
       !confirm(
-        `Archiver la communauté « ${name} » ? Elle ne sera plus visible publiquement. L’historique reste consultable par les administrateurs.`,
+        `Archiver la communauté « ${name} » ?\n\nElle ne sera plus visible publiquement. L’historique (événements, conventions) reste consultable par les administrateurs.`,
       )
     ) {
       return;
     }
+    setActionNotice(null);
     const res = await fetch(`/api/communities/${id}`, { method: "DELETE" });
-    if (res.ok) await loadCommunities();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      alert(data.error ?? "Archivage impossible.");
+      return;
+    }
+    setActionNotice(`Communauté « ${name} » archivée. Historique conservé.`);
+    await loadCommunities();
   }
 
   async function handleDeactivate(id: string, name: string) {
-    if (!confirm(`Désactiver « ${name} » ? Statut INACTIVE (réversible).`)) return;
+    if (
+      !confirm(
+        `Désactiver « ${name} » ?\n\nStatut INACTIVE (réversible). La communauté n’apparaîtra plus comme active.`,
+      )
+    ) {
+      return;
+    }
+    setActionNotice(null);
     const res = await fetch(`/api/communities/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: "INACTIVE" }),
     });
-    if (res.ok) await loadCommunities();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      alert(data.error ?? "Désactivation impossible.");
+      return;
+    }
+    setActionNotice(`Communauté « ${name} » désactivée.`);
+    await loadCommunities();
   }
 
   async function handleReactivate(id: string, name: string) {
     if (!confirm(`Réactiver « ${name} » ?`)) return;
+    setActionNotice(null);
     const res = await fetch(`/api/communities/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: "ACTIVE" }),
     });
-    if (res.ok) await loadCommunities();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      alert(data.error ?? "Réactivation impossible.");
+      return;
+    }
+    setActionNotice(`Communauté « ${name} » réactivée.`);
+    await loadCommunities();
   }
 
   async function handleHardDelete(id: string, name: string) {
     if (
       !confirm(
-        `Suppression DÉFINITIVE de « ${name} » ? Uniquement si aucun événement, convention, document ou compte lié. Sinon archivez.`,
+        `Suppression DÉFINITIVE de « ${name} » ?\n\nUniquement si aucun événement, convention, document ou compte lié. Sinon archivez pour conserver l’historique.`,
       )
     ) {
       return;
     }
+    setActionNotice(null);
     const res = await fetch(`/api/communities/${id}?mode=hard`, {
       method: "DELETE",
     });
@@ -201,11 +230,17 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
       alert(data.error ?? "Suppression impossible.");
       return;
     }
+    setActionNotice(`Communauté « ${name} » supprimée définitivement.`);
     await loadCommunities();
   }
 
   return (
     <div className="space-y-6">
+      {actionNotice ? (
+        <div className="rounded-[6px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          {actionNotice}
+        </div>
+      ) : null}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#082B59]">
