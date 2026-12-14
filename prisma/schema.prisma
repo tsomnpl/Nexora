@@ -72,6 +72,21 @@ enum NotificationCategory {
   MISSING_REPORT
   REPORT_AVAILABLE
   ADMIN_ACTION
+  SUPPORT_TICKET
+}
+
+enum SupportTicketStatus {
+  OPEN
+  CLAIMED
+  RESOLVED
+  CLOSED
+}
+
+enum SupportEmailNotifyStatus {
+  PENDING
+  SENT
+  SKIPPED_IN_APP
+  FAILED
 }
 
 enum ReportType {
@@ -110,6 +125,10 @@ model User {
   consents          ConsentRecord[] @relation("UserConsents")
   notifications     Notification[]  @relation("UserNotifications")
   aiAnalyses        AIAnalysis[]    @relation("AIAnalysisCreator")
+  supportTickets    SupportTicket[] @relation("TicketRequester")
+  claimedTickets    SupportTicket[] @relation("TicketClaimer")
+  ticketMessages    SupportTicketMessage[] @relation("TicketMessageAuthor")
+  passkeys          PasskeyCredential[] @relation("UserPasskeys")
 
   @@index([role])
   @@index([communityId])
@@ -488,4 +507,76 @@ model SystemSetting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+model SupportTicket {
+  id                String                   @id @default(cuid())
+  reference         String                   @unique
+  subject           String
+  body              String
+  status            SupportTicketStatus      @default(OPEN)
+  requesterName     String
+  requesterEmail    String
+  requesterUserId   String?
+  requesterUser     User?                    @relation("TicketRequester", fields: [requesterUserId], references: [id], onDelete: SetNull)
+  claimedById       String?
+  claimedBy         User?                    @relation("TicketClaimer", fields: [claimedById], references: [id], onDelete: SetNull)
+  claimedAt         DateTime?
+  resolvedAt        DateTime?
+  resolutionNote    String?
+  emailNotifyStatus SupportEmailNotifyStatus @default(PENDING)
+  emailNotifyDetail String?
+  source            String                   @default("help-fab")
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+
+  messages SupportTicketMessage[]
+
+  @@index([status])
+  @@index([requesterEmail])
+  @@index([claimedById])
+  @@index([createdAt])
+}
+
+model SupportTicketMessage {
+  id           String        @id @default(cuid())
+  ticketId     String
+  ticket       SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorUserId String?
+  authorUser   User?         @relation("TicketMessageAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  authorEmail  String
+  body         String
+  isInternal   Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+
+  @@index([ticketId])
+  @@index([createdAt])
+}
+
+model PasskeyCredential {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation("UserPasskeys", fields: [userId], references: [id], onDelete: Cascade)
+  credentialId String    @unique
+  publicKey    String
+  counter      BigInt    @default(0)
+  transports   String    @default("")
+  deviceLabel  String    @default("Appareil")
+  backedUp     Boolean   @default(false)
+  lastUsedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model WebAuthnChallenge {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  challenge String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId, type])
+  @@index([expiresAt])
 }

@@ -456,3 +456,76 @@ describe("NEXORA — Portail public (cohérence & chronologie)", () => {
   });
 });
 
+describe("NEXORA — Tickets support", () => {
+  it("crée un ticket, refuse le double claim, puis résout", async () => {
+    const { createSupportTicket, claimSupportTicket, resolveSupportTicket } =
+      await import("@/lib/support/tickets");
+    const prisma = await getPrisma();
+
+    const a1 = await prisma.user.upsert({
+      where: { email: "admin-tickets-1@test.nexora.local" },
+      create: {
+        id: "u_tkt_admin_1",
+        clerkUserId: "clk_tkt_admin_1",
+        fullName: "Admin Tickets 1",
+        email: "admin-tickets-1@test.nexora.local",
+        role: "ADMIN_INSTITUT",
+      },
+      update: { role: "ADMIN_INSTITUT" },
+    });
+    const a2 = await prisma.user.upsert({
+      where: { email: "admin-tickets-2@test.nexora.local" },
+      create: {
+        id: "u_tkt_admin_2",
+        clerkUserId: "clk_tkt_admin_2",
+        fullName: "Admin Tickets 2",
+        email: "admin-tickets-2@test.nexora.local",
+        role: "ADMIN_INSTITUT",
+      },
+      update: { role: "ADMIN_INSTITUT" },
+    });
+
+    const admin1: AuthenticatedUser = {
+      ...adminUser,
+      id: a1.id,
+      email: a1.email,
+      clerkUserId: a1.clerkUserId,
+      fullName: a1.fullName,
+    };
+    const admin2: AuthenticatedUser = {
+      ...adminUser,
+      id: a2.id,
+      email: a2.email,
+      clerkUserId: a2.clerkUserId,
+      fullName: a2.fullName,
+    };
+
+    const ticket = await createSupportTicket({
+      subject: "Problème de validation événement",
+      body: "Je n’arrive pas à valider une proposition depuis ce matin.",
+      requesterName: "Test Visiteur",
+      requesterEmail: "visiteur-test@example.com",
+      source: "vitest",
+    });
+
+    expect(ticket.reference).toMatch(/^NEX-\d{8}-[A-F0-9]+$/);
+    expect(ticket.status).toBe("OPEN");
+
+    const claimed = await claimSupportTicket(ticket.id, admin1);
+    expect(claimed.status).toBe("CLAIMED");
+    expect(claimed.claimedById).toBe(admin1.id);
+
+    await expect(claimSupportTicket(ticket.id, admin2)).rejects.toThrow(
+      /Déjà pris|autre admin/i,
+    );
+
+    const resolved = await resolveSupportTicket(
+      ticket.id,
+      admin1,
+      "Corrigé côté validation.",
+    );
+    expect(resolved.status).toBe("RESOLVED");
+    expect(resolved.resolutionNote).toContain("Corrigé");
+  });
+});
+

@@ -1,7 +1,7 @@
 # Étude — Sécurité biométrique administrateur NEXORA
 
-**Statut :** étude préalable (pas d’implémentation de reconnaissance faciale caméra).  
-**Date :** 2026-12-14  
+**Statut :** Passkeys WebAuthn **implémentées** pour les admins (Face ID / Windows Hello). Pas de reconnaissance faciale caméra.  
+**Date :** 2026-12-14 (mise à jour implémentation)  
 **Référentiel légal à croiser :** loi togolaise n° 2019-014 · RGPD (données biométriques = catégorie particulière)
 
 ---
@@ -29,12 +29,14 @@ Renforcer l’accès `ADMIN_INSTITUT` au-delà de l’e-mail / Clerk / allowlist
 
 Une adresse e-mail seule **ne suffit pas** (allowlist obligatoire quand configurée).
 
-## 4. Plan d’intégration Passkeys (à développer ensuite)
+## 4. Intégration Passkeys (livré)
 
-1. Activer Passkeys côté Clerk (ou WebAuthn natif si hors Clerk).  
-2. Exiger une réauthentification passkey pour actions critiques (suppression communauté, export massif, changement de rôles).  
-3. Journaliser les succès / échecs dans `AuditLog`.  
-4. Toujours prévoir une méthode alternative (TOTP / recovery) — **ne jamais bloquer** un admin sans biométrie appareil.
+1. **WebAuthn natif** (`@simplewebauthn`) — pas de template facial en base.  
+2. UI admin : **Paramètres → Biométrie admin** — enregistrer / vérifier / supprimer.  
+3. API : `/api/auth/passkeys/register`, `/authenticate`, `DELETE /api/auth/passkeys`.  
+4. Journalisation `PASSKEY_REGISTERED` / `AUTHENTICATED` / `DELETED` dans `AuditLog`.  
+5. Step-up obligatoire sur suppressions critiques : **backlog** (ne pas bloquer un admin sans appareil compatible pour l’instant).  
+6. Alternative : connexion Clerk + allowlist reste le chemin principal.
 
 ## 5. Reconnaissance faciale directe — étude juridique / risques
 

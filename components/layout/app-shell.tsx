@@ -25,6 +25,7 @@ import {
   ChevronRight,
   Lock,
   LifeBuoy,
+  Ticket,
 } from "lucide-react";
 import { NexoraLogo } from "@/components/brand/nexora-logo";
 import { Button } from "@/components/ui/button";
@@ -107,6 +108,7 @@ export function AppShell({
     ? [
         { href: "/admin", label: "Admin", icon: ShieldCheck },
         { href: "/dashboard", label: "Vue d'ensemble", icon: LayoutDashboard },
+        { href: "/admin/tickets", label: "Tickets support", icon: Ticket },
         { href: "/admin/communities", label: "Communautés", icon: Users },
         { href: "/events", label: "Événements", icon: CalendarDays },
         { href: "/admin/registrations", label: "Inscriptions", icon: UserCheck },

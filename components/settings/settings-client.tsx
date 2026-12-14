@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { PasskeysAdminPanel } from "@/components/settings/passkeys-admin-panel";
 
 interface SettingsClientProps {
   clerkConfigured: boolean;
@@ -109,6 +110,8 @@ export function SettingsClient({
           </p>
         </CardContent>
       </Card>
+
+      {isAdmin ? <PasskeysAdminPanel /> : null}
 
       {isAdmin ? (
         <Card className="border-slate-200 shadow-sm">

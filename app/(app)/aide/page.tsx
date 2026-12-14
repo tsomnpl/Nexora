@@ -11,5 +11,11 @@ export default async function AidePage() {
   if (!user) redirect("/sign-in");
   if (!canUseSupportHelp(user)) redirect("/dashboard");
 
-  return <SupportChatClient rodiumConfigured={isRodiumConfigured()} />;
+  return (
+    <SupportChatClient
+      rodiumConfigured={isRodiumConfigured()}
+      defaultName={user.fullName}
+      defaultEmail={user.email}
+    />
+  );
 }

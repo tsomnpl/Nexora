@@ -63,8 +63,13 @@ export default async function AdminHomePage() {
     }),
   ]);
 
+  const openTickets = await prisma.supportTicket.count({
+    where: { status: { in: ["OPEN", "CLAIMED"] } },
+  });
+
   const tiles = [
     { label: "Communautés", value: communities, href: "/admin/communities" },
+    { label: "Tickets ouverts", value: openTickets, href: "/admin/tickets" },
     { label: "En attente", value: pending, href: "/admin/events?status=PROPOSE" },
     { label: "Publiés", value: published, href: "/admin/events?status=APPROVED" },
     { label: "En cours", value: ongoing, href: "/admin/events" },

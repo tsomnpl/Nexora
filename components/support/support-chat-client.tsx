@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { SupportTicketForm } from "@/components/support/support-ticket-form";
 
 type ChatItem = {
   id: string;
@@ -24,8 +25,12 @@ type ChatItem = {
 
 export function SupportChatClient({
   rodiumConfigured,
+  defaultName,
+  defaultEmail,
 }: {
   rodiumConfigured: boolean;
+  defaultName?: string;
+  defaultEmail?: string;
 }) {
   const [topics, setTopics] = useState<Array<{ id: string; question: string }>>(
     [],
@@ -221,6 +226,25 @@ export function SupportChatClient({
             <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
             Ne collez jamais de clés API ou secrets dans ce chat.
           </div>
+
+          <Card className="border-[#D8E0EA] rounded-[8px] border-t-2 border-t-[#00C6D7]">
+            <CardHeader>
+              <CardTitle className="text-base text-[#082B59]">
+                Autre problème — écrire aux administrateurs
+              </CardTitle>
+              <CardDescription>
+                Crée un ticket visible dans l’admin. Les admins voient s’il est
+                déjà pris en charge ou résolu.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <SupportTicketForm
+                source="aide-page"
+                defaultName={defaultName}
+                defaultEmail={defaultEmail}
+              />
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
