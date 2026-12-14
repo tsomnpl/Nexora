@@ -5,7 +5,6 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getPrisma } from "@/lib/db/prisma";
 import { getDashboardMetrics, computeSmartAlerts } from "@/lib/analytics/metrics";
 import { isAdmin, isResponsable } from "@/lib/permissions/rbac";
-import { getAdminAllowlistPublicStatus } from "@/lib/auth/admin-emails";
 import { DashboardClient } from "@/components/dashboard/dashboard-client";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,9 +21,7 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
 
-  const allowlist = getAdminAllowlistPublicStatus();
-
-  // Visiteur : pas d'accès au pilotage — message clair (plus de bounce silencieux).
+  // Visiteur : message humain, sans jargon technique.
   if (!isAdmin(user) && !isResponsable(user)) {
     return (
       <div className="mx-auto max-w-xl space-y-6">
@@ -32,40 +29,37 @@ export default async function DashboardPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[#082B59]">
               <ShieldAlert className="h-5 w-5 text-[#00C6D7]" />
-              Accès pilotage non accordé
+              Bienvenue, {user.fullName}
             </CardTitle>
             <CardDescription>
-              Connecté en tant que <strong>{user.fullName}</strong> ({user.email}).
-              Votre rôle actuel est <strong>Visiteur</strong>.
+              Votre compte ({user.email}) est actif en lecture publique.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm text-slate-600">
             <p>
-              L&apos;espace administrateur Institut est réservé aux emails listés
-              dans la variable d&apos;environnement{" "}
-              <code className="rounded bg-[#F3F6FA] border border-[#D8E0EA] px-1.5 py-0.5 text-xs">
-                NEXORA_ADMIN_EMAILS
-              </code>
-              .
+              L&apos;espace de pilotage institutionnel est réservé aux
+              administrateurs et aux responsables de communauté autorisés.
             </p>
             <p>
-              {allowlist.configured
-                ? `Allowlist active (${allowlist.count} email${allowlist.count > 1 ? "s" : ""}). Votre adresse n’y figure pas.`
-                : "Allowlist non configurée : aucun administrateur ne peut encore être promu automatiquement. Ajoutez NEXORA_ADMIN_EMAILS dans Apps → App Secrets."}
-            </p>
-            <p>
-              Les responsables de communauté sont reconnus automatiquement si leur
-              email correspond au champ « email du responsable » d&apos;une
-              communauté.
+              Vous pouvez consulter le portail public, vous inscrire aux
+              événements publiés, ou proposer une activité (soumise à
+              validation).
             </p>
             <div className="flex flex-wrap gap-2 pt-2">
               <Link href="/">
-                <Button variant="outline">Retour au portail public</Button>
+                <Button variant="outline" className="rounded-[6px]">
+                  Portail public
+                </Button>
               </Link>
-              <Link href="/settings">
-                <Button className="bg-[#082B59] hover:bg-[#164E8A] text-white">
-                  Voir mes paramètres
+              <Link href="/proposer">
+                <Button className="bg-[#082B59] hover:bg-[#164E8A] text-white rounded-[6px]">
+                  Proposer une activité
                   <ArrowRight className="ml-1.5 h-4 w-4" />
+                </Button>
+              </Link>
+              <Link href="/evenements">
+                <Button variant="ghost" className="text-[#082B59]">
+                  Voir les événements
                 </Button>
               </Link>
             </div>

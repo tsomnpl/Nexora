@@ -4,6 +4,7 @@ import { getPrisma } from "@/lib/db/prisma";
 import { listPublicEvents } from "@/lib/public/events-query";
 import { PublicSiteHeader } from "@/components/public/site-header";
 import { EventsExplorer } from "@/components/public/events-explorer";
+import { getPublicViewer } from "@/lib/public/viewer";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export default async function EvenementsPage({
   const prisma = await getPrisma();
   const when = (get("when") as "ongoing" | "upcoming" | "past" | "all") || "upcoming";
 
-  const [events, communities, rooms] = await Promise.all([
+  const [events, communities, rooms, viewer] = await Promise.all([
     listPublicEvents(prisma, {
       q: get("q"),
       eventType: get("eventType"),
@@ -44,11 +45,12 @@ export default async function EvenementsPage({
       },
       orderBy: { name: "asc" },
     }),
+    getPublicViewer(),
   ]);
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
-      <PublicSiteHeader />
+      <PublicSiteHeader viewer={viewer} />
       <main className="mx-auto max-w-[1240px] px-6 py-12 lg:px-12 space-y-8">
         <div className="space-y-3 max-w-3xl">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#00C6D7]">

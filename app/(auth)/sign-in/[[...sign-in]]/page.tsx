@@ -37,8 +37,8 @@ export default async function SignInPage() {
             </h1>
             <p className="text-slate-200 text-sm leading-relaxed max-w-md">
               Centralisez vos communautés partenaires, suivez les événements,
-              sécurisez vos conventions et mesurez l&apos;impact réel avec
-              l&apos;appui de Rodium.AI.
+              sécurisez vos conventions et mesurez l&apos;impact réel de
+              l&apos;écosystème technologique de Lomé.
             </p>
           </div>
         </div>

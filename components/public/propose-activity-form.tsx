@@ -153,10 +153,10 @@ export function ProposeActivityForm({
       />
       <div className="grid gap-3 sm:grid-cols-2">
         <Select value={eventType} onValueChange={setEventType}>
-          <SelectTrigger className="rounded-[6px]">
+          <SelectTrigger className="w-full rounded-[6px]">
             <SelectValue placeholder="Type *" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="min-w-[18rem]">
             {ACTIVITY_TYPES.map((t) => (
               <SelectItem key={t} value={t}>
                 {t}
@@ -165,10 +165,10 @@ export function ProposeActivityForm({
           </SelectContent>
         </Select>
         <Select value={communityId} onValueChange={setCommunityId}>
-          <SelectTrigger className="rounded-[6px]">
+          <SelectTrigger className="w-full rounded-[6px]">
             <SelectValue placeholder="Communauté *" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="min-w-[22rem]">
             {communities.map((c) => (
               <SelectItem key={c.id} value={c.id}>
                 {c.name}
@@ -178,14 +178,14 @@ export function ProposeActivityForm({
         </Select>
       </div>
       <Select value={roomId} onValueChange={setRoomId}>
-        <SelectTrigger className="rounded-[6px]">
+        <SelectTrigger className="w-full rounded-[6px]">
           <SelectValue placeholder="Salle / espace" />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className="min-w-[24rem]">
           <SelectItem value="none">Lieu externe / à préciser</SelectItem>
           {rooms.map((r) => (
             <SelectItem key={r.id} value={r.id}>
-              {r.venueName} — {r.name}
+              {r.name} · {r.venueName}
             </SelectItem>
           ))}
         </SelectContent>

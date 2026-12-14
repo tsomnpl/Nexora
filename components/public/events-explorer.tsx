@@ -62,10 +62,10 @@ export function EventsExplorer({
           className="md:col-span-2 rounded-[6px] bg-white"
         />
         <Select value={when} onValueChange={setWhen}>
-          <SelectTrigger className="rounded-[6px] bg-white">
+          <SelectTrigger className="w-full rounded-[6px] bg-white">
             <SelectValue placeholder="Période" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="min-w-[14rem]">
             <SelectItem value="upcoming">À venir</SelectItem>
             <SelectItem value="ongoing">En cours</SelectItem>
             <SelectItem value="past">Passés</SelectItem>
@@ -73,10 +73,10 @@ export function EventsExplorer({
           </SelectContent>
         </Select>
         <Select value={eventType} onValueChange={setEventType}>
-          <SelectTrigger className="rounded-[6px] bg-white">
+          <SelectTrigger className="w-full rounded-[6px] bg-white">
             <SelectValue placeholder="Type" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="min-w-[18rem]">
             <SelectItem value="all">Tous les types</SelectItem>
             {ACTIVITY_TYPES.map((t) => (
               <SelectItem key={t} value={t}>
@@ -86,10 +86,10 @@ export function EventsExplorer({
           </SelectContent>
         </Select>
         <Select value={communityId} onValueChange={setCommunityId}>
-          <SelectTrigger className="rounded-[6px] bg-white">
+          <SelectTrigger className="w-full rounded-[6px] bg-white">
             <SelectValue placeholder="Communauté" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="min-w-[22rem]">
             <SelectItem value="all">Toutes les communautés</SelectItem>
             {communities.map((c) => (
               <SelectItem key={c.id} value={c.id}>
@@ -99,14 +99,14 @@ export function EventsExplorer({
           </SelectContent>
         </Select>
         <Select value={roomId} onValueChange={setRoomId}>
-          <SelectTrigger className="rounded-[6px] bg-white">
+          <SelectTrigger className="w-full rounded-[6px] bg-white">
             <SelectValue placeholder="Salle" />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="min-w-[24rem]">
             <SelectItem value="all">Toutes les salles</SelectItem>
             {rooms.map((r) => (
               <SelectItem key={r.id} value={r.id}>
-                {r.name} ({r.venueName})
+                {r.name} · {r.venueName}
               </SelectItem>
             ))}
           </SelectContent>

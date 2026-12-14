@@ -267,34 +267,35 @@ export function AppShell({
           {!collapsed && <span>Portail public NEXORA</span>}
         </Link>
 
-        {!collapsed && (
+        {!collapsed && isAdmin && (
           <div className="rounded-[6px] border border-[#D8E0EA] bg-white px-3 py-2 text-[11px] text-slate-600 space-y-1">
+            <div className="font-semibold text-[#082B59]">État technique</div>
             <div className="flex items-center justify-between">
-              <span className="text-[#64748B]">Auth</span>
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#082B59]">
+              <span className="text-[#64748B]">Connexion</span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#082B59]">
                 <span
                   className={`h-1.5 w-1.5 ${
                     clerkConfigured ? "bg-emerald-600" : "bg-amber-500"
                   }`}
                 />
-                {clerkConfigured ? "Clerk actif" : "Aperçu"}
+                {clerkConfigured ? "Active" : "Aperçu"}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[#64748B]">IA Rodium</span>
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[#082B59]">
+              <span className="text-[#64748B]">Assistance IA</span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#082B59]">
                 <span
                   className={`h-1.5 w-1.5 ${
                     rodiumConfigured ? "bg-[#00C6D7]" : "bg-slate-400"
                   }`}
                 />
-                {rodiumConfigured ? "Connecté" : "Clé requise"}
+                {rodiumConfigured ? "Disponible" : "Non configurée"}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[#64748B]">Base</span>
-              <span className="font-semibold text-[#082B59]">
-                {databaseMode === "postgres" ? "PostgreSQL" : "PGlite local"}
+              <span className="text-[#64748B]">Données</span>
+              <span className="font-medium text-[#082B59]">
+                {databaseMode === "postgres" ? "Sécurisées" : "Locale"}
               </span>
             </div>
           </div>

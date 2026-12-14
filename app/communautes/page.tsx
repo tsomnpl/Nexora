@@ -2,37 +2,41 @@ import Link from "next/link";
 import { getPrisma } from "@/lib/db/prisma";
 import { PublicSiteHeader } from "@/components/public/site-header";
 import { shortenPublicDescription } from "@/lib/public/copy";
+import { getPublicViewer } from "@/lib/public/viewer";
 
 export const dynamic = "force-dynamic";
 
 export default async function CommunautesPage() {
   const prisma = await getPrisma();
-  const communities = await prisma.community.findMany({
-    where: { isPublic: true, status: { not: "ARCHIVED" } },
-    orderBy: { name: "asc" },
-    select: {
-      id: true,
-      name: true,
-      description: true,
-      domain: true,
-      location: true,
-      responsibleName: true,
-      _count: {
-        select: {
-          events: {
-            where: {
-              visibility: "PUBLIC",
-              status: { in: ["APPROVED", "COMPLETED"] },
+  const [communities, viewer] = await Promise.all([
+    prisma.community.findMany({
+      where: { isPublic: true, status: { not: "ARCHIVED" } },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        domain: true,
+        location: true,
+        responsibleName: true,
+        _count: {
+          select: {
+            events: {
+              where: {
+                visibility: "PUBLIC",
+                status: { in: ["APPROVED", "COMPLETED"] },
+              },
             },
           },
         },
       },
-    },
-  });
+    }),
+    getPublicViewer(),
+  ]);
 
   return (
     <div className="min-h-screen bg-white">
-      <PublicSiteHeader />
+      <PublicSiteHeader viewer={viewer} />
       <main className="mx-auto max-w-[1240px] px-6 py-12 lg:px-12 space-y-8">
         <div className="max-w-2xl space-y-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#00C6D7]">

@@ -3,25 +3,29 @@ import { MapPin, ExternalLink } from "lucide-react";
 import { getPrisma } from "@/lib/db/prisma";
 import { PublicSiteHeader } from "@/components/public/site-header";
 import { Button } from "@/components/ui/button";
+import { getPublicViewer } from "@/lib/public/viewer";
 
 export const dynamic = "force-dynamic";
 
 export default async function InstitutPage() {
   const prisma = await getPrisma();
-  const venues = await prisma.venue.findMany({
-    where: { isActive: true },
-    orderBy: { name: "asc" },
-    include: {
-      rooms: {
-        where: { isActive: true },
-        orderBy: { name: "asc" },
+  const [venues, viewer] = await Promise.all([
+    prisma.venue.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" },
+      include: {
+        rooms: {
+          where: { isActive: true },
+          orderBy: { name: "asc" },
+        },
       },
-    },
-  });
+    }),
+    getPublicViewer(),
+  ]);
 
   return (
     <div className="min-h-screen bg-white">
-      <PublicSiteHeader />
+      <PublicSiteHeader viewer={viewer} />
       <main className="mx-auto max-w-[1240px] px-6 py-12 lg:px-12 space-y-12">
         <div className="max-w-3xl space-y-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#00C6D7]">

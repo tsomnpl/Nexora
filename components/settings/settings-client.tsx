@@ -82,104 +82,88 @@ export function SettingsClient({
           Paramètres & conformité RGPD / Loi n° 2019-014
         </h1>
         <p className="text-sm text-[#64748B]">
-          État des intégrations externes (sans exposition de secrets) et gestion de vos consentements.
+          Votre compte et vos préférences de confidentialité.
         </p>
       </div>
 
-      {/* Diagnostic des services */}
       <Card className="border-slate-200 shadow-sm">
         <CardHeader>
-          <CardTitle className="text-base text-[#082B59]">
-            Diagnostic des services configurés
-          </CardTitle>
+          <CardTitle className="text-base text-[#082B59]">Mon compte</CardTitle>
           <CardDescription>
-            Compte connecté : {userEmail} ({userRole})
+            Connecté en tant que {userEmail}
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-sm text-[#082B59]">
-                Admins autorisés
-              </span>
-              {adminAllowlistConfigured ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              ) : (
-                <AlertCircle className="h-4 w-4 text-amber-500" />
-              )}
-            </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              {adminAllowlistConfigured
-                ? `${adminAllowlistCount} email${adminAllowlistCount > 1 ? "s" : ""} dans NEXORA_ADMIN_EMAILS. ${isAdmin ? "Votre compte est admin." : "Votre email n’est pas dans la liste."}`
-                : "NEXORA_ADMIN_EMAILS non configuré — ajoutez les mails admin dans Apps → App Secrets."}
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-200 p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-sm text-[#082B59]">
-                Authentification Clerk
-              </span>
-              {clerkConfigured ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              ) : (
-                <AlertCircle className="h-4 w-4 text-amber-600" />
-              )}
-            </div>
-            <Badge variant="outline">
-              {clerkConfigured ? "Actif en production" : "Mode aperçu (clés en attente)"}
-            </Badge>
-            <p className="text-xs text-slate-500">
-              Variables : <code>NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY</code>,{" "}
-              <code>CLERK_SECRET_KEY</code>, <code>CLERK_WEBHOOK_SECRET</code>.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-sm text-[#082B59]">
-                PostgreSQL + Prisma
-              </span>
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            </div>
-            <Badge variant="outline">
-              {databaseMode === "postgres" ? "Neon / Postgres connecté" : "PGlite local embarqué"}
-            </Badge>
-            <p className="text-xs text-slate-500">
-              Variables : <code>DATABASE_URL</code>, <code>DIRECT_URL</code>.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-sm text-[#082B59]">
-                Intelligence Rodium.AI
-              </span>
-              {rodiumConfigured ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              ) : (
-                <AlertCircle className="h-4 w-4 text-amber-600" />
-              )}
-            </div>
-            <Badge variant="outline">
-              {rodiumConfigured ? "Connecté (api.rodiumai.io)" : "RODIUM_API_KEY requise"}
-            </Badge>
-            <p className="text-xs text-slate-500">
-              Variables : <code>RODIUM_API_KEY</code>, <code>RODIUM_BASE_URL</code>,{" "}
-              <code>RODIUM_MODEL</code>.
-            </p>
-          </div>
+        <CardContent className="text-sm text-slate-600 space-y-2">
+          <p>
+            Profil : <strong className="text-[#082B59]">{userEmail}</strong>
+          </p>
+          <p>
+            Accès :{" "}
+            <strong className="text-[#082B59]">
+              {userRole === "ADMIN_INSTITUT"
+                ? "Administrateur Institut"
+                : userRole === "RESPONSABLE_COMMUNAUTE"
+                  ? "Responsable de communauté"
+                  : "Visiteur (portail public)"}
+            </strong>
+          </p>
         </CardContent>
       </Card>
 
-      {/* Gestion des consentements */}
+      {isAdmin ? (
+        <Card className="border-slate-200 shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-base text-[#082B59]">
+              État technique (administrateurs)
+            </CardTitle>
+            <CardDescription>
+              Résumé interne — non visible des visiteurs.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 p-4 space-y-2">
+              <span className="font-semibold text-sm text-[#082B59]">
+                Connexion
+              </span>
+              <Badge variant="outline">
+                {clerkConfigured ? "Active" : "Mode aperçu"}
+              </Badge>
+            </div>
+            <div className="rounded-xl border border-slate-200 p-4 space-y-2">
+              <span className="font-semibold text-sm text-[#082B59]">
+                Données
+              </span>
+              <Badge variant="outline">
+                {databaseMode === "postgres" ? "PostgreSQL" : "Locale"}
+              </Badge>
+            </div>
+            <div className="rounded-xl border border-slate-200 p-4 space-y-2">
+              <span className="font-semibold text-sm text-[#082B59]">
+                Assistance IA
+              </span>
+              <Badge variant="outline">
+                {rodiumConfigured ? "Disponible" : "Non configurée"}
+              </Badge>
+              <p className="text-xs text-slate-500">
+                Allowlist admin :{" "}
+                {adminAllowlistConfigured
+                  ? `${adminAllowlistCount} adresse(s)`
+                  : "à configurer"}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Card className="border-slate-200 shadow-sm">
         <CardHeader>
           <CardTitle className="text-base text-[#082B59] flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-[#00A8B8]" />
-            Gestion de vos consentements (RGPD & Loi togolaise n° 2019-014)
+            Consentements (confidentialité)
           </CardTitle>
           <CardDescription>
-            Chaque modification est enregistrée dans la table ConsentRecord avec date et version de politique.
+            Chaque modification est enregistrée avec date et version de
+            politique.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

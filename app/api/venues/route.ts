@@ -26,8 +26,30 @@ const venueSchema = z.object({
   city: z.string().trim().max(80).default("Lomé"),
   description: z.string().trim().max(4000).default(""),
   kind: z.enum(["INSTITUT", "EXTERNAL"]).default("INSTITUT"),
-  website: z.union([z.string().url(), z.literal("")]).optional().nullable(),
-  mapUrl: z.union([z.string().url(), z.literal("")]).optional().nullable(),
+  website: z
+    .union([
+      z
+        .string()
+        .trim()
+        .refine(
+          (v) => v === "" || /^https?:\/\//i.test(v),
+          "URL http(s) uniquement",
+        ),
+      z.null(),
+    ])
+    .optional(),
+  mapUrl: z
+    .union([
+      z
+        .string()
+        .trim()
+        .refine(
+          (v) => v === "" || /^https?:\/\//i.test(v),
+          "URL http(s) uniquement",
+        ),
+      z.null(),
+    ])
+    .optional(),
 });
 
 export async function GET(request: Request) {

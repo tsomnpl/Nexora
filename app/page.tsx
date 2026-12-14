@@ -9,13 +9,14 @@ import { PublicEventCard } from "@/components/public/event-card";
 import { SupportHelpFab } from "@/components/support/support-help-fab";
 import { loadPublicPortalData } from "@/lib/public/metrics";
 import { listPublicEvents } from "@/lib/public/events-query";
+import { getPublicViewer } from "@/lib/public/viewer";
 
 export const dynamic = "force-dynamic";
 
 export default async function PublicLandingPage() {
   const prisma = await getPrisma();
   const { stats, communities, hasDemoData } = await loadPublicPortalData(prisma);
-  const [upcoming, ongoing, venues] = await Promise.all([
+  const [upcoming, ongoing, venues, viewer] = await Promise.all([
     listPublicEvents(prisma, { when: "upcoming", take: 6 }),
     listPublicEvents(prisma, { when: "ongoing", take: 3 }),
     prisma.venue.findMany({
@@ -23,11 +24,12 @@ export default async function PublicLandingPage() {
       take: 1,
       select: { id: true, name: true, address: true, city: true },
     }),
+    getPublicViewer(),
   ]);
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
-      <PublicSiteHeader />
+      <PublicSiteHeader viewer={viewer} />
 
       {hasDemoData ? (
         <div className="border-b border-[#D8E0EA] bg-white">

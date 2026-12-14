@@ -10,6 +10,9 @@ export const dynamic = "force-dynamic";
 export default async function ProposerPage() {
   const user = await getCurrentUser();
   const prisma = await getPrisma();
+  const viewer = user
+    ? { fullName: user.fullName, email: user.email }
+    : null;
 
   const [communities, rooms] = await Promise.all([
     prisma.community.findMany({
@@ -31,7 +34,7 @@ export default async function ProposerPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <PublicSiteHeader />
+      <PublicSiteHeader viewer={viewer} />
       <main className="mx-auto max-w-3xl px-6 py-12 lg:px-12 space-y-8">
         <div className="space-y-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#00C6D7]">

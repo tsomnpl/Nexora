@@ -298,12 +298,17 @@ async function resolveCursorIdentityUser(
 
   const previewKey = `cursor_preview_${identity.sub}`;
   const preferredEmail = identity.email?.trim() || "";
+  // Sur app Cursor privée, le gate a déjà authentifié la personne :
+  // on utilise l'e-mail d'identité pour l'allowlist admin même si
+  // emailVerified n'est pas encore renseigné par le fournisseur.
   const emailVerified = Boolean(identity.emailVerified && preferredEmail);
   const fullName = identity.name?.trim() || "Utilisateur NEXORA";
-  const emailForRole =
-    preferredEmail && emailVerified
-      ? preferredEmail
-      : uniqueFallbackEmail(identity.sub, preferredEmail);
+  const emailForRole = preferredEmail
+    ? preferredEmail
+    : uniqueFallbackEmail(identity.sub, preferredEmail);
+  const emailTrustedForRoles =
+    Boolean(preferredEmail) &&
+    (emailVerified || Boolean(process.env.CURSOR_APP_ID?.trim()));
 
   let dbUser = await prisma.user.findUnique({
     where: { clerkUserId: previewKey },
@@ -313,7 +318,7 @@ async function resolveCursorIdentityUser(
   if (!dbUser) {
     const resolved = await resolveOperationalRole({
       email: emailForRole,
-      emailVerified,
+      emailVerified: emailTrustedForRoles,
       metadataRole: null,
     });
 
@@ -351,9 +356,28 @@ async function resolveCursorIdentityUser(
 
   if (!dbUser) return null;
 
+  // Aligner l'e-mail applicatif sur l'identité Cursor quand disponible
+  // (nécessaire pour NEXORA_ADMIN_EMAILS et les rattachements responsable).
+  if (
+    preferredEmail &&
+    preferredEmail.toLowerCase() !== dbUser.email.toLowerCase()
+  ) {
+    const taken = await prisma.user.findUnique({
+      where: { email: preferredEmail },
+      select: { id: true, clerkUserId: true },
+    });
+    if (!taken || taken.clerkUserId === previewKey) {
+      dbUser = await prisma.user.update({
+        where: { id: dbUser.id },
+        data: { email: preferredEmail },
+        include: { community: { select: { name: true } } },
+      });
+    }
+  }
+
   const synced = await syncUserRole(asDbUser(dbUser), {
-    email: preferredEmail && emailVerified ? preferredEmail : dbUser.email,
-    emailVerified: emailVerified || Boolean(dbUser.email.includes("@")),
+    email: preferredEmail || dbUser.email,
+    emailVerified: emailTrustedForRoles || Boolean(dbUser.email.includes("@")),
     metadataRole: null,
     fullName,
   });

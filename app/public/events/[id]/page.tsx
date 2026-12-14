@@ -7,6 +7,7 @@ import { PublicSiteHeader } from "@/components/public/site-header";
 import { EventRegistrationForm } from "@/components/public/event-registration-form";
 import { Button } from "@/components/ui/button";
 import { formatPublicDateFr } from "@/lib/public/format";
+import { getPublicViewer } from "@/lib/public/viewer";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,10 @@ export default async function PublicEventDetailPage({
 }) {
   const { id } = await params;
   const prisma = await getPrisma();
-  const event = await getPublicEventById(prisma, id);
+  const [event, viewer] = await Promise.all([
+    getPublicEventById(prisma, id),
+    getPublicViewer(),
+  ]);
   if (!event) notFound();
 
   const place =
@@ -34,7 +38,7 @@ export default async function PublicEventDetailPage({
 
   return (
     <div className="min-h-screen bg-white text-slate-900">
-      <PublicSiteHeader />
+      <PublicSiteHeader viewer={viewer} />
 
       <main className="mx-auto max-w-3xl px-6 py-12 lg:px-12 space-y-8">
         <Link href="/evenements">
