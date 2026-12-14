@@ -114,7 +114,9 @@ ON CONFLICT ("id") DO NOTHING;
 -- Comptes utilisateurs de démonstration (rôles applicatifs synchronisés)
 INSERT INTO "User" ("id", "clerkUserId", "fullName", "email", "role", "communityId", "isActive", "createdAt", "updatedAt")
 VALUES
-('usr_admin_demo', 'demo_admin_institut', 'Direction Projets Numériques (Démo)', 'admin-demo@nexora.local', 'ADMIN_INSTITUT', NULL, true, NOW() - INTERVAL '6 months', NOW()),
+-- Compte admin de démonstration locale : lié à cursor/identity.dev.ts (sub = user:dev).
+-- Aucun visiteur publié ne peut s'auto-attribuer ce rôle.
+('usr_admin_demo', 'cursor_preview_user:dev', 'Direction Projets Numériques (Démo)', 'admin-demo@nexora.local', 'ADMIN_INSTITUT', NULL, true, NOW() - INTERVAL '6 months', NOW()),
 ('usr_resp_pylome', 'demo_resp_pylome', 'Kofi Mensah-Atsu (Démo)', 'kofi.mensah@pylome-demo.tg', 'RESPONSABLE_COMMUNAUTE', 'comm_pylome_demo', true, NOW() - INTERVAL '5 months', NOW()),
 ('usr_resp_femmes', 'demo_resp_femmes', 'Essi Lawson (Démo)', 'essi.lawson@femmescode-demo.tg', 'RESPONSABLE_COMMUNAUTE', 'comm_femmes_demo', true, NOW() - INTERVAL '5 months', NOW()),
 ('usr_resp_cloud', 'demo_resp_cloud', 'Afiwa Koudou (Démo)', 'afiwa.koudou@togocloud-demo.tg', 'RESPONSABLE_COMMUNAUTE', 'comm_cloud_demo', true, NOW() - INTERVAL '4 months', NOW())

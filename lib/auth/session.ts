@@ -28,6 +28,31 @@ function parseMetadataRole(value: unknown): Role | null {
   return null;
 }
 
+function isVerifiedClerkEmail(
+  clerkUser: NonNullable<Awaited<ReturnType<typeof currentUser>>>,
+  email: string,
+): boolean {
+  return clerkUser.emailAddresses.some(
+    (entry) =>
+      entry.emailAddress.toLowerCase() === email.toLowerCase() &&
+      entry.verification?.status === "verified",
+  );
+}
+
+/**
+ * Ne rattache jamais un compte existant à une nouvelle identité par simple
+ * correspondance d'email : cela permettrait un détournement de session.
+ * On crée plutôt une adresse applicative unique liée à l'identité.
+ */
+function uniqueFallbackEmail(identityKey: string, preferredEmail: string): string {
+  const safeKey = identityKey.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 64);
+  if (!preferredEmail || !preferredEmail.includes("@")) {
+    return `${safeKey}@users.nexora.local`;
+  }
+  const [local, domain] = preferredEmail.split("@");
+  return `${local}+${safeKey}@${domain}`.slice(0, 190);
+}
+
 export async function getCurrentUser(
   request?: Request,
 ): Promise<AuthenticatedUser | null> {
@@ -46,67 +71,78 @@ export async function getCurrentUser(
       const clerkUser = await currentUser();
       if (!clerkUser) return null;
 
-      const email =
+      const preferredEmail =
         clerkUser.primaryEmailAddress?.emailAddress ??
         clerkUser.emailAddresses[0]?.emailAddress ??
-        `${userId}@users.nexora.local`;
+        null;
+      const emailVerified = preferredEmail
+        ? isVerifiedClerkEmail(clerkUser, preferredEmail)
+        : false;
+
+      const email =
+        preferredEmail && emailVerified
+          ? preferredEmail
+          : uniqueFallbackEmail(userId, preferredEmail ?? "");
+
       const fullName =
         [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
         clerkUser.username ||
         email;
 
+      // Le rôle applicatif ne vient jamais du navigateur.
+      // Priorité : métadonnées Clerk (côté serveur) > rattachement responsable > VISITEUR.
+      // ADMIN_INSTITUT n'est jamais attribué automatiquement hors metadata Clerk explicite.
       const metadataRole = parseMetadataRole(
         (clerkUser.publicMetadata as Record<string, unknown> | undefined)?.role,
       );
 
-      let matchedCommunity = await prisma.community.findFirst({
-        where: { responsibleEmail: { equals: email, mode: "insensitive" } },
-        select: { id: true, name: true },
-      });
+      let matchedCommunity =
+        preferredEmail && emailVerified
+          ? await prisma.community.findFirst({
+              where: {
+                responsibleEmail: { equals: preferredEmail, mode: "insensitive" },
+              },
+              select: { id: true, name: true },
+            })
+          : null;
 
       const resolvedRole: Role =
         metadataRole ??
         (matchedCommunity ? "RESPONSABLE_COMMUNAUTE" : "VISITEUR");
 
-      const existingByEmail = await prisma.user.findUnique({
+      // Pas de réattribution par email : chaque identité Clerk possède son propre profil.
+      const emailTaken = await prisma.user.findUnique({
         where: { email },
-        include: { community: { select: { name: true } } },
+        select: { id: true, clerkUserId: true },
       });
+      const createEmail =
+        emailTaken && emailTaken.clerkUserId !== userId
+          ? uniqueFallbackEmail(userId, preferredEmail ?? email)
+          : email;
 
-      if (existingByEmail) {
-        dbUser = await prisma.user.update({
-          where: { id: existingByEmail.id },
-          data: {
+      try {
+        dbUser = await prisma.user.upsert({
+          where: { clerkUserId: userId },
+          update: { fullName },
+          create: {
             clerkUserId: userId,
             fullName,
+            email: createEmail,
+            role: resolvedRole,
+            communityId:
+              resolvedRole === "RESPONSABLE_COMMUNAUTE"
+                ? (matchedCommunity?.id ?? null)
+                : null,
+            isActive: true,
           },
           include: { community: { select: { name: true } } },
         });
-      } else {
-        try {
-          dbUser = await prisma.user.upsert({
-            where: { clerkUserId: userId },
-            update: { fullName },
-            create: {
-              clerkUserId: userId,
-              fullName,
-              email,
-              role: resolvedRole,
-              communityId:
-                resolvedRole === "RESPONSABLE_COMMUNAUTE"
-                  ? (matchedCommunity?.id ?? null)
-                  : null,
-              isActive: true,
-            },
-            include: { community: { select: { name: true } } },
-          });
-        } catch {
-          dbUser = await prisma.user.findUnique({
-            where: { clerkUserId: userId },
-            include: { community: { select: { name: true } } },
-          });
-          if (!dbUser) return null;
-        }
+      } catch {
+        dbUser = await prisma.user.findUnique({
+          where: { clerkUserId: userId },
+          include: { community: { select: { name: true } } },
+        });
+        if (!dbUser) return null;
       }
       matchedCommunity = null;
     }
@@ -126,35 +162,22 @@ export async function getCurrentUser(
     };
   }
 
-  // Fallback sécurisé via Cursor App Identity lorsque Clerk n'est pas encore configuré
+  // Fallback Cursor App Identity (aperçu privé / local) — jamais d'élévation automatique.
   const identityInput = request ?? (await headers());
   const identity = await getIdentity(identityInput);
   if (!identity.verified) {
     return null;
   }
 
-  const previewKey = `cursor_preview_${identity.sub}`;
-  const email = identity.email || `${identity.sub.replace(/[^a-zA-Z0-9._-]/g, "_")}@preview.nexora.local`;
-  const fullName = identity.name || "Administrateur Aperçu NEXORA";
-
-  // Détermine de manière déterministe le propriétaire initial de l'aperçu
-  const ownerSetting = await prisma.systemSetting.findUnique({
-    where: { key: "nexora_preview_owner_sub" },
-  });
-  let isPreviewOwner = ownerSetting?.value === previewKey;
-  if (!ownerSetting) {
-    try {
-      await prisma.systemSetting.create({
-        data: { key: "nexora_preview_owner_sub", value: previewKey },
-      });
-      isPreviewOwner = true;
-    } catch {
-      const refetched = await prisma.systemSetting.findUnique({
-        where: { key: "nexora_preview_owner_sub" },
-      });
-      isPreviewOwner = refetched?.value === previewKey;
-    }
+  // Les clés API ne sont pas des personnes : pas de profil applicatif humain.
+  if (identity.kind !== "person") {
+    return null;
   }
+
+  const previewKey = `cursor_preview_${identity.sub}`;
+  const preferredEmail = identity.email?.trim() || "";
+  const emailVerified = Boolean(identity.emailVerified && preferredEmail);
+  const fullName = identity.name?.trim() || "Utilisateur NEXORA";
 
   let dbUser = await prisma.user.findUnique({
     where: { clerkUserId: previewKey },
@@ -162,40 +185,53 @@ export async function getCurrentUser(
   });
 
   if (!dbUser) {
-    const existingByEmail = await prisma.user.findUnique({
-      where: { email },
-      include: { community: { select: { name: true } } },
+    // Rôle par défaut strict : VISITEUR.
+    // L'administrateur local de démonstration est pré-ensemencé avec
+    // clerkUserId = cursor_preview_user:dev (voir migrations/002_seed_demo.sql).
+    // Aucun "premier arrivé" ne peut s'auto-attribuer ADMIN_INSTITUT.
+    const emailCandidate =
+      preferredEmail && emailVerified
+        ? preferredEmail
+        : uniqueFallbackEmail(identity.sub, preferredEmail);
+
+    const emailTaken = await prisma.user.findUnique({
+      where: { email: emailCandidate },
+      select: { id: true, clerkUserId: true },
     });
 
-    if (existingByEmail) {
-      dbUser = await prisma.user.update({
-        where: { id: existingByEmail.id },
-        data: { clerkUserId: previewKey, fullName },
+    // Ne jamais récupérer un compte existant (surtout un ADMIN) via l'email.
+    const createEmail =
+      emailTaken && emailTaken.clerkUserId !== previewKey
+        ? uniqueFallbackEmail(identity.sub, preferredEmail || emailCandidate)
+        : emailCandidate;
+
+    try {
+      dbUser = await prisma.user.upsert({
+        where: { clerkUserId: previewKey },
+        update: { fullName },
+        create: {
+          clerkUserId: previewKey,
+          fullName,
+          email: createEmail,
+          role: "VISITEUR",
+          communityId: null,
+          isActive: true,
+        },
         include: { community: { select: { name: true } } },
       });
-    } else {
-      try {
-        dbUser = await prisma.user.upsert({
-          where: { clerkUserId: previewKey },
-          update: { fullName },
-          create: {
-            clerkUserId: previewKey,
-            fullName,
-            email,
-            role: isPreviewOwner ? "ADMIN_INSTITUT" : "VISITEUR",
-            communityId: null,
-            isActive: true,
-          },
-          include: { community: { select: { name: true } } },
-        });
-      } catch {
-        dbUser = await prisma.user.findUnique({
-          where: { clerkUserId: previewKey },
-          include: { community: { select: { name: true } } },
-        });
-        if (!dbUser) return null;
-      }
+    } catch {
+      dbUser = await prisma.user.findUnique({
+        where: { clerkUserId: previewKey },
+        include: { community: { select: { name: true } } },
+      });
+      if (!dbUser) return null;
     }
+  } else if (fullName && fullName !== dbUser.fullName) {
+    dbUser = await prisma.user.update({
+      where: { id: dbUser.id },
+      data: { fullName },
+      include: { community: { select: { name: true } } },
+    });
   }
 
   if (!dbUser.isActive) return null;

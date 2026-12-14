@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isClerkConfigured } from "@/lib/auth/config";
-import { requireAuth, handleApiError, AuthorizationError } from "@/lib/permissions/rbac";
+import {
+  requireAuth,
+  handleApiError,
+  AuthorizationError,
+  isAdmin,
+} from "@/lib/permissions/rbac";
 import { assertSameOriginWrite } from "@/lib/security/csrf";
 import { getPrisma } from "@/lib/db/prisma";
 import { recordAuditLog } from "@/lib/audit/logger";
@@ -12,9 +17,10 @@ const previewRoleSchema = z.object({
 });
 
 /**
- * Permet au jury / propriétaire de tester les trois espaces de permissions
- * UNIQUEMENT lorsque Clerk n'est pas encore configuré (mode aperçu authentifié via Cursor Identity).
- * Dès que Clerk est activé en production, cette route est définitivement bloquée (403).
+ * Permet de simuler les trois espaces de permissions UNIQUEMENT :
+ * - lorsque Clerk n'est pas configuré
+ * - et uniquement pour un utilisateur qui possède DÉJÀ le rôle ADMIN_INSTITUT
+ *   (compte d'administration pré-ensemencé localement, jamais auto-attribué).
  */
 export async function POST(request: Request) {
   try {
@@ -28,20 +34,16 @@ export async function POST(request: Request) {
     }
 
     const user = await requireAuth(request);
-    const body = previewRoleSchema.parse(await request.json());
-    const prisma = await getPrisma();
-
-    // Seul le propriétaire initial de l'aperçu peut simuler les rôles de démonstration
-    const ownerSetting = await prisma.systemSetting.findUnique({
-      where: { key: "nexora_preview_owner_sub" },
-    });
-    if (!ownerSetting || ownerSetting.value !== user.clerkUserId) {
+    if (!isAdmin(user)) {
       throw new AuthorizationError(
         403,
         "FORBIDDEN",
-        "Seul le propriétaire de l'instance d'aperçu peut changer de rôle de démonstration.",
+        "Seuls les administrateurs déjà autorisés peuvent simuler un autre rôle.",
       );
     }
+
+    const body = previewRoleSchema.parse(await request.json());
+    const prisma = await getPrisma();
 
     let resolvedCommunityId: string | null = null;
     if (body.role === "RESPONSABLE_COMMUNAUTE") {

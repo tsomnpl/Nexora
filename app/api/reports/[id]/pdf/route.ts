@@ -25,12 +25,14 @@ export async function GET(
       throw new AuthorizationError(404, "NOT_FOUND", "Rapport introuvable.");
     }
 
-    if (!isAdmin(user) && report.communityId !== user.communityId) {
-      throw new AuthorizationError(
-        403,
-        "FORBIDDEN",
-        "Accès refusé à ce rapport institutionnel.",
-      );
+    if (!isAdmin(user)) {
+      if (!report.communityId || report.communityId !== user.communityId) {
+        throw new AuthorizationError(
+          403,
+          "FORBIDDEN",
+          "Accès refusé à ce rapport institutionnel.",
+        );
+      }
     }
 
     const pdfBytes = generateInstitutionalReportPdf({

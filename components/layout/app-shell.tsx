@@ -342,7 +342,7 @@ export function AppShell({
 
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Sélecteur de rôle de démonstration — visible UNIQUEMENT avant configuration Clerk */}
-            {!clerkConfigured && (
+            {!clerkConfigured && isAdmin && (
               <div className="hidden md:flex items-center gap-2 rounded-[6px] border border-[#D8E0EA] bg-[#F3F6FA] px-2.5 py-1">
                 <Lock className="h-3.5 w-3.5 text-[#082B59] shrink-0" />
                 <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#082B59] whitespace-nowrap">
