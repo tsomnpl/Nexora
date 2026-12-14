@@ -164,15 +164,15 @@ export function DashboardClient({
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <Card className="border-slate-200 shadow-sm">
+          <Card className="border-[#D8E0EA] border-t-2 border-t-[#082B59]">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <CardTitle className="swiss-label">
                 Communautés
               </CardTitle>
-              <Users className="h-4 w-4 text-[#00C6D7]" />
+              <Users className="h-4 w-4 text-[#00A3B4]" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-[#082B59]">
+              <div className="text-3xl font-extrabold text-[#082B59] tabular-nums">
                 {k.totalCommunities}
               </div>
               <p className="mt-1 text-xs text-slate-600">
@@ -183,15 +183,15 @@ export function DashboardClient({
             </CardContent>
           </Card>
 
-          <Card className="border-slate-200 shadow-sm">
+          <Card className="border-[#D8E0EA] border-t-2 border-t-[#082B59]">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <CardTitle className="swiss-label">
                 Événements
               </CardTitle>
-              <CalendarDays className="h-4 w-4 text-[#00C6D7]" />
+              <CalendarDays className="h-4 w-4 text-[#00A3B4]" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-[#082B59]">
+              <div className="text-3xl font-extrabold text-[#082B59] tabular-nums">
                 {k.totalEvents}
               </div>
               <p className="mt-1 text-xs text-slate-600">
@@ -202,35 +202,35 @@ export function DashboardClient({
             </CardContent>
           </Card>
 
-          <Card className="border-slate-200 shadow-sm">
+          <Card className="border-[#D8E0EA] border-t-2 border-t-[#00C6D7]">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <CardTitle className="swiss-label">
                 Participations cumulées
               </CardTitle>
-              <UserCheck className="h-4 w-4 text-[#00C6D7]" />
+              <UserCheck className="h-4 w-4 text-[#00A3B4]" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-[#082B59]">
+              <div className="text-3xl font-extrabold text-[#082B59] tabular-nums">
                 {k.cumulativeParticipants}
               </div>
               <p className="mt-1 text-xs text-slate-600">
                 Uniques suivis :{" "}
-                <span className="font-semibold text-[#082B59]">
+                <span className="font-semibold text-[#082B59] tabular-nums">
                   {k.uniqueTrackedParticipants}
                 </span>
               </p>
             </CardContent>
           </Card>
 
-          <Card className="border-slate-200 shadow-sm">
+          <Card className="border-[#D8E0EA] border-t-2 border-t-[#082B59]">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <CardTitle className="swiss-label">
                 Conventions
               </CardTitle>
-              <FileCheck2 className="h-4 w-4 text-[#00C6D7]" />
+              <FileCheck2 className="h-4 w-4 text-[#00A3B4]" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-[#082B59]">
+              <div className="text-3xl font-extrabold text-[#082B59] tabular-nums">
                 {k.activeConventions}
               </div>
               <p className="mt-1 text-xs text-slate-600">
@@ -238,25 +238,25 @@ export function DashboardClient({
                   {k.expiringConventions} à échéance
                 </span>
                 {" · "}
-                <span className="text-red-600">{k.expiredConventions} exp.</span>
+                <span className="text-red-700">{k.expiredConventions} exp.</span>
               </p>
             </CardContent>
           </Card>
 
-          <Card className="border-slate-200 shadow-sm">
+          <Card className="border-[#D8E0EA] border-t-2 border-t-[#082B59]">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <CardTitle className="swiss-label">
                 Rapports & Propositions
               </CardTitle>
-              <FileBarChart2 className="h-4 w-4 text-[#00C6D7]" />
+              <FileBarChart2 className="h-4 w-4 text-[#00A3B4]" />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-[#082B59]">
+              <div className="text-3xl font-extrabold text-[#082B59] tabular-nums">
                 {k.reportsCount}
               </div>
               <p className="mt-1 text-xs text-slate-600">
                 Propositions en attente :{" "}
-                <span className="font-semibold text-[#082B59]">
+                <span className="font-semibold text-[#082B59] tabular-nums">
                   {k.proposedEvents}
                 </span>
               </p>
@@ -265,9 +265,9 @@ export function DashboardClient({
         </div>
       )}
 
-      {/* Méthodologie de calcul */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
-        <Info className="h-4 w-4 text-[#00A8B8] shrink-0 mt-0.5" />
+      {/* Méthodologie de calcul — bandeau rectangulaire discret */}
+      <div className="swiss-banner flex items-start gap-2.5 px-4 py-3 text-xs text-slate-700">
+        <Info className="h-4 w-4 text-[#082B59] shrink-0 mt-0.5" />
         <div>
           <strong className="text-[#082B59]">Méthodologie :</strong>{" "}
           {metrics.methodology.cumulativeParticipants}

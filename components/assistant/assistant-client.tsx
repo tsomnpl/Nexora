@@ -391,7 +391,7 @@ export function AssistantClient({
                     key={q}
                     type="button"
                     onClick={() => handleAsk(q)}
-                    className="rounded-full border border-slate-200 bg-[#F3F6FA] px-3 py-1.5 text-xs text-[#082B59] hover:border-[#00C6D7] hover:bg-cyan-50/60 transition-colors text-left"
+                    className="rounded-[6px] border border-[#D8E0EA] bg-[#F3F6FA] px-3 py-1.5 text-xs font-medium text-[#082B59] hover:border-[#082B59] hover:bg-white transition-colors text-left"
                   >
                     {q}
                   </button>

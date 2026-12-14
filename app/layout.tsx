@@ -33,7 +33,7 @@ export default function RootLayout({
       lang="fr"
       className={`${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#F3F6FA] text-slate-900 font-sans">
+      <body className="min-h-full bg-white text-slate-900 font-sans">
         {children}
       </body>
     </html>
@@ -50,14 +50,14 @@ export default function RootLayout({
             colorForeground: "#0F172A",
             colorMutedForeground: "#64748B",
             colorBackground: "#FFFFFF",
-            colorInput: "#F8FAFC",
-            borderRadius: "0.625rem",
+            colorInput: "#FFFFFF",
+            borderRadius: "0.375rem",
           },
           elements: {
             formButtonPrimary:
-              "bg-[#082B59] hover:bg-[#164E8A] text-white font-semibold",
-            card: "shadow-xl border border-slate-200",
-            footerActionLink: "text-[#082B59] hover:text-[#00C6D7]",
+              "bg-[#082B59] hover:bg-[#164E8A] text-white font-semibold rounded-[6px]",
+            card: "shadow-none border border-[#D8E0EA] rounded-[8px]",
+            footerActionLink: "text-[#082B59] hover:text-[#164E8A]",
           },
         }}
       >

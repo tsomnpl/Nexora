@@ -125,7 +125,7 @@ export function NotificationsClient() {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       {!n.isRead && (
-                        <span className="h-2 w-2 rounded-full bg-[#00C6D7]" />
+                        <span className="h-2 w-2 bg-[#00C6D7] shrink-0" />
                       )}
                       <Badge variant="outline" className="text-[10px]">
                         {n.category}

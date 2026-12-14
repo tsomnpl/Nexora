@@ -9,7 +9,7 @@ export default function SignUpPage() {
   const clerkEnabled = isClerkConfigured();
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F3F6FA] p-6">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-white p-6">
       <div className="mb-8">
         <Link href="/">
           <NexoraLogo variant="dark" showTagline size="md" />
@@ -24,7 +24,7 @@ export default function SignUpPage() {
           forceRedirectUrl="/dashboard"
         />
       ) : (
-        <Card className="w-full max-w-md border-slate-200 shadow-lg">
+        <Card className="w-full max-w-md border-[#D8E0EA]">
           <CardHeader>
             <CardTitle className="text-[#082B59]">
               Inscription — Clerk en attente de configuration

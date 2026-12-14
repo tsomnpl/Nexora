@@ -4,44 +4,45 @@ import { isClerkConfigured } from "@/lib/auth/config";
 import { NexoraLogo } from "@/components/brand/nexora-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 export default function SignInPage() {
   const clerkEnabled = isClerkConfigured();
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F3F6FA]">
-      {/* Colonne identitaire NEXORA */}
-      <div className="lg:w-[44%] bg-[#082B59] text-white p-8 lg:p-14 flex flex-col justify-between relative overflow-hidden">
-        <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#00C6D7]/10 blur-3xl pointer-events-none" />
-        <div className="relative z-10">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-white">
+      {/* Colonne identitaire NEXORA — bleu profond uni, géométrie suisse */}
+      <div className="lg:w-[44%] bg-[#082B59] text-white p-8 lg:p-14 flex flex-col justify-between">
+        <div>
           <Link href="/">
             <NexoraLogo variant="light" showTagline size="md" />
           </Link>
-          <div className="mt-12 space-y-4">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#164E8A] px-3 py-1 text-xs font-medium text-[#00C6D7]">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Espace institutionnel sécurisé — Clerk Auth
-            </span>
-            <h1 className="text-3xl lg:text-4xl font-bold tracking-tight leading-tight">
+          <div className="mt-14 space-y-5">
+            <div className="flex items-center gap-2.5">
+              <span className="h-2.5 w-2.5 bg-[#00C6D7] shrink-0" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.11em] text-[#00C6D7]">
+                Espace institutionnel sécurisé — Clerk Auth
+              </span>
+            </div>
+            <h1 className="text-3xl lg:text-4xl font-extrabold tracking-tight leading-[1.08]">
               Pilotez l&apos;écosystème des communautés technologiques de Lomé.
             </h1>
-            <p className="text-slate-300 text-sm leading-relaxed max-w-md">
+            <p className="text-slate-200 text-sm leading-relaxed max-w-md">
               Centralisez vos communautés partenaires, suivez les événements,
-              sécurisez vos conventions et mesurez l&apos;impact réel avec l&apos;appui
-              de Rodium.AI.
+              sécurisez vos conventions et mesurez l&apos;impact réel avec
+              l&apos;appui de Rodium.AI.
             </p>
           </div>
         </div>
 
-        <p className="relative z-10 mt-10 text-xs text-slate-400">
+        <p className="mt-10 border-t border-white/15 pt-5 text-xs text-slate-300">
           Plateforme de gestion des communautés développée dans le cadre du
           Hackathon Les Pros de la Tech.
         </p>
       </div>
 
-      {/* Colonne authentification */}
-      <div className="flex-1 flex items-center justify-center p-6 lg:p-12">
+      {/* Colonne authentification — fond blanc pur */}
+      <div className="flex-1 flex items-center justify-center bg-white p-6 lg:p-12">
         {clerkEnabled ? (
           <SignIn
             routing="path"
@@ -50,7 +51,7 @@ export default function SignInPage() {
             forceRedirectUrl="/dashboard"
           />
         ) : (
-          <Card className="w-full max-w-md border-slate-200 shadow-lg">
+          <Card className="w-full max-w-md border-[#D8E0EA]">
             <CardHeader>
               <CardTitle className="text-[#082B59]">
                 Connexion — Configuration Clerk requise
@@ -61,11 +62,11 @@ export default function SignInPage() {
                 L&apos;intégration officielle <strong>Clerk</strong> est prête.
                 Pour activer l&apos;écran de connexion Clerk multi-comptes,
                 renseignez{" "}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">
+                <code className="rounded-[4px] bg-[#F3F6FA] border border-[#D8E0EA] px-1.5 py-0.5 text-xs">
                   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
                 </code>{" "}
                 et{" "}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">
+                <code className="rounded-[4px] bg-[#F3F6FA] border border-[#D8E0EA] px-1.5 py-0.5 text-xs">
                   CLERK_SECRET_KEY
                 </code>
                 .
