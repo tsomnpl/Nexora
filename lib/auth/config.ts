@@ -1,7 +1,7 @@
-// Clé publique Clerk (publishable key non secrète) fournie pour l'instance NEXORA,
-// surchargeable par NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY en production (ex: Vercel pk_live_...).
+// Clé publique Clerk (publishable key non secrète) — instance Development « topical-grui-7581 ».
+// Surchargeable par NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY en production (ex: pk_live_...).
 const DEFAULT_CLERK_PUBLISHABLE_KEY =
-  "pk_test_bXV0dWFsLWxvbmdob3JuLTU3MjEuY2xlcmsuYWNjb3VudHMuZGV2JA";
+  "pk_test_dG9waWNhbC1ncnVpLTc1ODEuY2xlcmsuYWNjb3VudHMuZGV2JA";
 
 export function getClerkPublishableKey(): string {
   return (

@@ -59,17 +59,13 @@ export default function SignInPage() {
             </CardHeader>
             <CardContent className="space-y-4 text-sm text-slate-600">
               <p>
-                L&apos;intégration officielle <strong>Clerk</strong> est prête.
-                Pour activer l&apos;écran de connexion Clerk multi-comptes,
-                renseignez{" "}
-                <code className="rounded-[4px] bg-[#F3F6FA] border border-[#D8E0EA] px-1.5 py-0.5 text-xs">
-                  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
-                </code>{" "}
-                et{" "}
+                L&apos;intégration officielle <strong>Clerk</strong> est prête
+                (clé publique déjà intégrée). Pour activer l&apos;écran de
+                connexion multi-comptes, liez uniquement{" "}
                 <code className="rounded-[4px] bg-[#F3F6FA] border border-[#D8E0EA] px-1.5 py-0.5 text-xs">
                   CLERK_SECRET_KEY
-                </code>
-                .
+                </code>{" "}
+                dans Apps → App Secrets.
               </p>
               <p>
                 En mode aperçu authentifié, vous pouvez accéder directement au
