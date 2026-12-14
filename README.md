@@ -4,6 +4,8 @@
 
 NEXORA est une plateforme institutionnelle full-stack dédiée à la centralisation, à la coordination, au suivi contractuel et à la mesure d'impact des communautés technologiques de Lomé.
 
+**Rapport de statut (fait / à faire / push) :** [`docs/RAPPORT_STATUT.md`](./docs/RAPPORT_STATUT.md)
+
 ---
 
 ## 1. Architecture & Stack technique
