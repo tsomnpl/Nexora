@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CommunityApprovalActions } from "@/components/admin/community-approval-actions";
 
 const communityFormSchema = z.object({
   name: z.string().min(2, "Nom requis (2 caractères min.)"),
@@ -51,7 +52,7 @@ const communityFormSchema = z.object({
   location: z.string().min(2, "Localisation requise"),
   responsibleName: z.string().min(2, "Nom du responsable requis"),
   responsibleEmail: z.string().email("Email du responsable invalide"),
-  status: z.enum(["ACTIVE", "INACTIVE", "ARCHIVED"]),
+  status: z.enum(["EN_ATTENTE", "APPROUVEE", "REFUSEE", "ARCHIVEE"]),
   isPublic: z.boolean(),
 });
 
@@ -66,7 +67,7 @@ interface CommunityListItem {
   location: string;
   responsibleName: string;
   responsibleEmail: string | null;
-  status: "ACTIVE" | "INACTIVE" | "ARCHIVED";
+  status: "EN_ATTENTE" | "APPROUVEE" | "REFUSEE" | "ARCHIVEE";
   isPublic: boolean;
   isDemo: boolean;
   eventsCount: number;
@@ -101,7 +102,7 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
       location: "Lomé, Togo",
       responsibleName: "",
       responsibleEmail: "",
-      status: "ACTIVE",
+      status: "APPROUVEE",
       isPublic: true,
     },
   });
@@ -176,7 +177,7 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
   async function handleDeactivate(id: string, name: string) {
     if (
       !confirm(
-        `Désactiver « ${name} » ?\n\nStatut INACTIVE (réversible). La communauté n’apparaîtra plus comme active.`,
+        `Désactiver « ${name} » ?\n\nStatut ARCHIVEE (réversible via réactivation). La communauté n’apparaîtra plus comme active.`,
       )
     ) {
       return;
@@ -185,7 +186,7 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
     const res = await fetch(`/api/communities/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "INACTIVE" }),
+      body: JSON.stringify({ status: "ARCHIVEE", isPublic: false }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -202,7 +203,7 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
     const res = await fetch(`/api/communities/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "ACTIVE" }),
+      body: JSON.stringify({ status: "APPROUVEE", isPublic: true }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -433,9 +434,10 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Tous statuts</SelectItem>
-                    <SelectItem value="ACTIVE">Actives</SelectItem>
-                    <SelectItem value="INACTIVE">Inactives</SelectItem>
-                    <SelectItem value="ARCHIVED">Archivées</SelectItem>
+                    <SelectItem value="APPROUVEE">Approuvées</SelectItem>
+                    <SelectItem value="EN_ATTENTE">En attente</SelectItem>
+                    <SelectItem value="REFUSEE">Refusées</SelectItem>
+                    <SelectItem value="ARCHIVEE">Archivées</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -494,18 +496,20 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
                     <Badge
                       variant="outline"
                       className={
-                        comm.status === "ACTIVE"
+                        comm.status === "APPROUVEE"
                           ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                          : comm.status === "ARCHIVED"
+                          : comm.status === "ARCHIVEE"
                             ? "border-slate-300 bg-slate-100 text-slate-600"
                             : "border-amber-200 bg-amber-50 text-amber-700"
                       }
                     >
-                      {comm.status === "ACTIVE"
-                        ? "En activité"
-                        : comm.status === "ARCHIVED"
+                      {comm.status === "APPROUVEE"
+                        ? "Approuvée"
+                        : comm.status === "ARCHIVEE"
                           ? "Archivée"
-                          : "En veille"}
+                          : comm.status === "REFUSEE"
+                            ? "Refusée"
+                            : "En attente"}
                     </Badge>
                   </div>
                 </div>
@@ -537,6 +541,13 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
                 </div>
 
                 <div className="space-y-3">
+                  {isAdmin && comm.status === "EN_ATTENTE" ? (
+                    <CommunityApprovalActions
+                      communityId={comm.id}
+                      status={comm.status}
+                      onDone={() => void loadCommunities()}
+                    />
+                  ) : null}
                   <div className="grid grid-cols-3 gap-2 rounded-lg bg-[#F3F6FA] p-2.5 text-center">
                     <div>
                       <div className="flex items-center justify-center gap-1 text-xs font-bold text-[#082B59]">
@@ -574,7 +585,7 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
                     </Link>
                     {isAdmin ? (
                       <div className="flex items-center gap-0.5">
-                        {comm.status === "ACTIVE" ? (
+                        {comm.status === "APPROUVEE" ? (
                           <Button
                             variant="ghost"
                             size="icon"
@@ -587,8 +598,8 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
                             <Lock className="h-4 w-4" />
                           </Button>
                         ) : null}
-                        {comm.status === "INACTIVE" ||
-                        comm.status === "ARCHIVED" ? (
+                        {comm.status === "ARCHIVEE" ||
+                        comm.status === "REFUSEE" ? (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -601,7 +612,7 @@ export function CommunitiesClient({ isAdmin }: { isAdmin: boolean }) {
                             Réactiver
                           </Button>
                         ) : null}
-                        {comm.status !== "ARCHIVED" ? (
+                        {comm.status !== "ARCHIVEE" ? (
                           <Button
                             variant="ghost"
                             size="icon"

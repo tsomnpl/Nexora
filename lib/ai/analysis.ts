@@ -105,7 +105,7 @@ export async function runCommunityIntelligenceChat(params: {
     })),
     recentEvents: events.map((e) => ({
       title: e.title,
-      community: e.community.name,
+      community: e.community?.name ?? 'Sans communauté',
       type: e.eventType,
       status: e.status,
       date: e.startDate.toISOString().slice(0, 10),
@@ -203,8 +203,8 @@ export async function runEventReportGeneration(params: {
 
   const eventPayload = {
     title: event.title,
-    community: event.community.name,
-    domain: event.community.domain,
+    community: event.community?.name ?? 'Sans communauté',
+    domain: event.community?.domain ?? '',
     eventType: event.eventType,
     location: event.location,
     startDate: event.startDate.toISOString(),

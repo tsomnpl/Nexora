@@ -95,10 +95,10 @@ export default async function PublicEventDetailPage({
           </p>
           <p className="text-sm text-[#475569]">{place}</p>
           <Link
-            href={`/public/communities/${event.community.id}`}
+            href={event.community ? `/public/communities/${event.community.id}` : '/communautes'}
             className="inline-block text-sm font-semibold text-[#164E8A] hover:underline"
           >
-            {event.community.name}
+            {event.community?.name ?? 'Sans communauté'}
           </Link>
         </div>
 

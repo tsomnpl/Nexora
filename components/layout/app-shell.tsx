@@ -226,8 +226,8 @@ export function AppShell({
 
   // Navigation latérale suisse : fond blanc pur, repère actif bleu profond + filet cyan
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-white text-slate-900 border-r border-[#D8E0EA]">
-      <div className="flex h-16 items-center justify-between border-b border-[#D8E0EA] px-4">
+    <div className="flex h-full flex-col bg-white text-slate-900 border-r border-[#D8E0EA] dark:bg-[#071526] dark:text-[#E8EEF6] dark:border-slate-700">
+      <div className="flex h-16 items-center justify-between border-b border-[#D8E0EA] px-4 dark:border-slate-700">
         <Link href="/dashboard" className="flex items-center overflow-hidden">
           <NexoraLogo variant={collapsed ? "icon" : "dark"} size="sm" />
         </Link>
@@ -235,7 +235,7 @@ export function AppShell({
           variant="ghost"
           size="icon-sm"
           onClick={() => setCollapsed((c) => !c)}
-          className="hidden lg:inline-flex text-[#64748B] hover:text-[#082B59]"
+          className="hidden lg:inline-flex text-[#64748B] hover:text-[#082B59] dark:text-slate-400 dark:hover:text-[#00C6D7]"
           aria-label="Réduire ou agrandir le menu"
         >
           {collapsed ? (
@@ -268,7 +268,7 @@ export function AppShell({
                   "flex items-center gap-3 rounded-[6px] px-2.5 py-2 text-sm transition-colors border-l-2",
                   active
                     ? "border-l-[#00C6D7] bg-[#082B59] text-white font-semibold"
-                    : "border-l-transparent text-slate-700 font-medium hover:bg-[#F3F6FA] hover:text-[#082B59]",
+                    : "border-l-transparent text-slate-700 font-medium hover:bg-[#F3F6FA] hover:text-[#082B59] dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white",
                   collapsed && "justify-center px-2 border-l-0",
                 )}
                 title={collapsed ? item.label : undefined}
@@ -276,7 +276,9 @@ export function AppShell({
                 <Icon
                   className={cn(
                     "h-4 w-4 shrink-0",
-                    active ? "text-[#00C6D7]" : "text-[#64748B]",
+                    active
+                      ? "text-[#00C6D7]"
+                      : "text-[#64748B] dark:text-slate-400",
                   )}
                 />
                 {!collapsed && (
@@ -300,11 +302,11 @@ export function AppShell({
         </nav>
       </div>
 
-      <div className="border-t border-[#D8E0EA] p-3 space-y-2.5 bg-[#F3F6FA]/50">
+      <div className="border-t border-[#D8E0EA] p-3 space-y-2.5 bg-[#F3F6FA]/50 dark:border-slate-700 dark:bg-slate-900/40">
         <Link
           href="/"
           className={cn(
-            "flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-xs font-medium text-[#082B59] hover:bg-white border border-transparent hover:border-[#D8E0EA] transition-colors",
+            "flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-xs font-medium text-[#082B59] hover:bg-white border border-transparent hover:border-[#D8E0EA] transition-colors dark:text-[#E8EEF6] dark:hover:bg-slate-800 dark:hover:border-slate-600",
             collapsed && "justify-center px-2",
           )}
         >
@@ -313,11 +315,11 @@ export function AppShell({
         </Link>
 
         {!collapsed && isAdmin && (
-          <div className="rounded-[6px] border border-[#D8E0EA] bg-white px-3 py-2 text-[11px] text-slate-600 space-y-1">
-            <div className="font-semibold text-[#082B59]">État technique</div>
+          <div className="rounded-[6px] border border-[#D8E0EA] bg-white px-3 py-2 text-[11px] text-slate-600 space-y-1 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+            <div className="font-semibold text-[#082B59] dark:text-[#E8EEF6]">État technique</div>
             <div className="flex items-center justify-between">
-              <span className="text-[#64748B]">Connexion</span>
-              <span className="inline-flex items-center gap-1.5 font-medium text-[#082B59]">
+              <span className="text-[#64748B] dark:text-slate-400">Connexion</span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#082B59] dark:text-[#E8EEF6]">
                 <span
                   className={`h-1.5 w-1.5 ${
                     clerkConfigured ? "bg-emerald-600" : "bg-amber-500"
@@ -327,8 +329,8 @@ export function AppShell({
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[#64748B]">Assistance IA</span>
-              <span className="inline-flex items-center gap-1.5 font-medium text-[#082B59]">
+              <span className="text-[#64748B] dark:text-slate-400">Assistance IA</span>
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#082B59] dark:text-[#E8EEF6]">
                 <span
                   className={`h-1.5 w-1.5 ${
                     rodiumConfigured ? "bg-[#00C6D7]" : "bg-slate-400"
@@ -338,8 +340,8 @@ export function AppShell({
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[#64748B]">Données</span>
-              <span className="font-medium text-[#082B59]">
+              <span className="text-[#64748B] dark:text-slate-400">Données</span>
+              <span className="font-medium text-[#082B59] dark:text-[#E8EEF6]">
                 {databaseMode === "postgres" ? "Sécurisées" : "Locale"}
               </span>
             </div>
@@ -379,7 +381,7 @@ export function AppShell({
                   className="lg:hidden shrink-0"
                   aria-label="Ouvrir la navigation"
                 >
-                  <Menu className="h-5 w-5 text-[#082B59]" />
+                  <Menu className="h-5 w-5 text-[#082B59] dark:text-[#E8EEF6]" />
                 </Button>
               </SheetTrigger>
               <SheetContent side="left" className="w-64 p-0 border-0">
@@ -392,17 +394,17 @@ export function AppShell({
               aria-label="Fil d'Ariane"
               className="flex items-center gap-1.5 text-sm truncate"
             >
-              <span className="hidden sm:inline font-bold tracking-tight text-[#082B59]">
+              <span className="hidden sm:inline font-bold tracking-tight text-[#082B59] dark:text-[#E8EEF6]">
                 NEXORA
               </span>
-              <ChevronRight className="hidden sm:inline h-4 w-4 text-slate-400" />
-              <span className="font-semibold text-slate-900 truncate">
+              <ChevronRight className="hidden sm:inline h-4 w-4 text-slate-400 dark:text-slate-500" />
+              <span className="font-semibold text-slate-900 truncate dark:text-[#E8EEF6]">
                 {currentTitle}
               </span>
             </nav>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             {/* Sélecteur de rôle de démonstration — visible UNIQUEMENT avant configuration Clerk */}
             {!clerkConfigured && isAdmin && (
               <div className="hidden md:flex items-center gap-2 rounded-[6px] border border-[#D8E0EA] bg-[#F3F6FA] px-2.5 py-1">
@@ -442,7 +444,7 @@ export function AppShell({
               <Button
                 variant="ghost"
                 size="icon"
-                className="relative text-slate-600 hover:text-[#082B59]"
+                className="relative text-slate-600 hover:text-[#082B59] dark:text-slate-300 dark:hover:text-[#00C6D7]"
                 aria-label="Notifications"
               >
                 <Bell className="h-4.5 w-4.5" />
@@ -454,12 +456,12 @@ export function AppShell({
               </Button>
             </Link>
 
-            <div className="flex items-center gap-2.5 border-l border-[#D8E0EA] pl-3">
+            <div className="flex items-center gap-2.5 border-l border-[#D8E0EA] pl-3 dark:border-slate-700">
               <div className="hidden sm:flex flex-col items-end leading-tight">
-                <span className="text-xs font-semibold text-[#082B59] max-w-[160px] truncate">
+                <span className="text-xs font-semibold text-[#082B59] max-w-[160px] truncate dark:text-[#E8EEF6]">
                   {user.fullName}
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[11px] text-[#64748B] mt-0.5">
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-[#64748B] mt-0.5 dark:text-slate-400">
                   <span className="h-1.5 w-1.5 bg-[#00C6D7]" />
                   {ROLE_LABELS[user.role] ?? user.role}
                 </span>
@@ -486,11 +488,11 @@ export function AppShell({
 
         {/* Bandeau discret — résumé humain, sans jargon technique */}
         {(!clerkConfigured || user.authProvider === "cursor-preview") && (
-          <div className="border-b border-[#D8E0EA] bg-white px-4 py-2 text-xs text-slate-700 lg:px-6 flex flex-wrap items-center justify-between gap-2">
+          <div className="border-b border-[#D8E0EA] bg-white px-4 py-2 text-xs text-slate-700 lg:px-6 flex flex-wrap items-center justify-between gap-2 dark:border-slate-700 dark:bg-[#071526] dark:text-slate-300">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 bg-[#00C6D7] shrink-0" />
               <span>
-                <strong className="font-semibold text-[#082B59]">
+                <strong className="font-semibold text-[#082B59] dark:text-[#E8EEF6]">
                   Connecté :
                 </strong>{" "}
                 {isAdmin
@@ -501,7 +503,7 @@ export function AppShell({
               </span>
             </div>
             {user.communityName && isResponsable ? (
-              <span className="rounded-[4px] border border-[#D8E0EA] bg-[#F3F6FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#082B59]">
+              <span className="rounded-[4px] border border-[#D8E0EA] bg-[#F3F6FA] px-2.5 py-0.5 text-[11px] font-semibold text-[#082B59] dark:border-slate-600 dark:bg-slate-800 dark:text-[#E8EEF6]">
                 {user.communityName}
               </span>
             ) : null}

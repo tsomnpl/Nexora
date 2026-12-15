@@ -30,7 +30,7 @@ export default async function AdminHomePage() {
     registrations,
     recentProposals,
   ] = await Promise.all([
-    prisma.community.count({ where: { status: { not: "ARCHIVED" } } }),
+    prisma.community.count({ where: { status: "APPROUVEE" } }),
     prisma.event.count({ where: { status: "PROPOSE" } }),
     prisma.event.count({
       where: { status: "APPROVED", visibility: "PUBLIC" },
@@ -126,7 +126,7 @@ export default async function AdminHomePage() {
               >
                 <span className="font-medium text-[#082B59]">{p.title}</span>
                 <span className="text-xs text-[#64748B]">
-                  {p.community.name}
+                  {p.community?.name ?? 'Sans communauté'}
                 </span>
               </Link>
             ))

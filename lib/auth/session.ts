@@ -89,14 +89,16 @@ function asDbUser(user: {
 /**
  * Recalcule le rôle à chaque session :
  * 1) email dans NEXORA_ADMIN_EMAILS → ADMIN_INSTITUT
- * 2) sinon email = responsibleEmail d'une communauté → RESPONSABLE
+ * 2) sinon utilisateur désigné adminUserId d'une communauté → RESPONSABLE
  * 3) sinon VISITEUR
+ * Jamais d'auto-promotion via first-signup / responsibleEmail seul.
  * Metadata Clerk ADMIN n'est acceptée que si l'email est aussi allowlisté.
  */
 async function resolveOperationalRole(params: {
   email: string;
   emailVerified: boolean;
   metadataRole: Role | null;
+  userId?: string | null;
 }): Promise<{ role: Role; communityId: string | null }> {
   // Allowlist admin uniquement si l'e-mail est considéré comme digne de confiance
   // (vérifié, ou absent de preuve négative sous Cursor — voir email-trust).
@@ -108,23 +110,36 @@ async function resolveOperationalRole(params: {
   if (params.metadataRole === "ADMIN_INSTITUT") {
     // tombe sur les règles suivantes
   } else if (params.metadataRole === "RESPONSABLE_COMMUNAUTE") {
-    // rattachement communauté toujours vérifié ci-dessous
+    // rattachement communauté toujours vérifié ci-dessous (désignation)
   } else if (params.metadataRole === "VISITEUR") {
     return { role: "VISITEUR", communityId: null };
   }
 
   if (params.emailVerified && params.email.includes("@")) {
     const prisma = await getPrisma();
-    const matchedCommunity = await prisma.community.findFirst({
-      where: {
-        responsibleEmail: { equals: params.email, mode: "insensitive" },
-      },
-      select: { id: true },
-    });
-    if (matchedCommunity) {
+    const designated = params.userId
+      ? await prisma.community.findFirst({
+          where: {
+            adminUserId: params.userId,
+            status: { in: ["APPROUVEE", "EN_ATTENTE"] },
+          },
+          select: { id: true },
+          orderBy: { createdAt: "asc" },
+        })
+      : await prisma.community.findFirst({
+          where: {
+            adminUser: {
+              email: { equals: params.email, mode: "insensitive" },
+            },
+            status: { in: ["APPROUVEE", "EN_ATTENTE"] },
+          },
+          select: { id: true },
+          orderBy: { createdAt: "asc" },
+        });
+    if (designated) {
       return {
         role: "RESPONSABLE_COMMUNAUTE",
-        communityId: matchedCommunity.id,
+        communityId: designated.id,
       };
     }
   }
@@ -145,6 +160,7 @@ async function syncUserRole(
     email: params.email,
     emailVerified: params.emailVerified,
     metadataRole: params.metadataRole,
+    userId: dbUser.id,
   });
 
   // Sans allowlist : ne pas dégrader un ADMIN déjà en base (seed local / transition).

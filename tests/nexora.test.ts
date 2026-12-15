@@ -482,7 +482,7 @@ describe("NEXORA — Portail public (cohérence & chronologie)", () => {
           id: "cv1",
           title: "Convention partagée",
           signatureDate: new Date("2025-02-01T00:00:00Z"),
-          status: "ACTIVE",
+          status: "APPROUVEE",
           isDemo: true,
         },
       ],
@@ -502,14 +502,15 @@ describe("NEXORA — Portail public (cohérence & chronologie)", () => {
     const prisma = await getPrisma();
     const data = await loadPublicPortalData(prisma);
 
-    expect(data.stats.publicCommunities).toBe(6);
+    // Legacy INACTIVE seed row is APPROUVEE but unpublished after RBAC migration.
+    expect(data.stats.publicCommunities).toBe(5);
     expect(data.stats.eventsCompleted).toBe(9);
     expect(data.stats.eventsUpcoming).toBe(2);
     expect(data.stats.cumulativeParticipations).toBe(489);
-    expect(data.stats.domainsCount).toBe(6);
+    expect(data.stats.domainsCount).toBe(5);
     expect(
       data.communities.reduce((sum, c) => sum + c.publicEventCount, 0),
-    ).toBe(11);
+    ).toBe(10);
     expect(data.stats.recentListParticipations).toBeLessThanOrEqual(
       data.stats.cumulativeParticipations,
     );

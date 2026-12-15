@@ -32,7 +32,7 @@ export default async function EvenementsPage({
       take: 60,
     }),
     prisma.community.findMany({
-      where: { isPublic: true, status: { not: "ARCHIVED" } },
+      where: { isPublic: true, status: "APPROUVEE" },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),

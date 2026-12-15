@@ -104,7 +104,7 @@ export async function GET(request: Request) {
         ],
         rows.map((e) => [
           e.title,
-          e.community.name,
+          e.community?.name ?? 'Sans communauté',
           e.eventType,
           e.startDate.toISOString().slice(0, 10),
           e.location,

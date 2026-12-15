@@ -7,6 +7,11 @@ import { NexoraLogo } from "@/components/brand/nexora-logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+export type PublicViewer = {
+  fullName: string;
+  email: string;
+} | null;
+
 const LINKS = [
   { href: "/", label: "Accueil" },
   { href: "/evenements", label: "Événements" },
@@ -14,11 +19,6 @@ const LINKS = [
   { href: "/institut", label: "L'Institut & lieux" },
   { href: "/proposer", label: "Proposer une activité" },
 ];
-
-export type PublicViewer = {
-  fullName: string;
-  email: string;
-} | null;
 
 export function PublicSiteHeader({ viewer = null }: { viewer?: PublicViewer }) {
   const pathname = usePathname();

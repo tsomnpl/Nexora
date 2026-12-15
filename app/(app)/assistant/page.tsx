@@ -40,7 +40,7 @@ export default async function AssistantPage() {
       events={events.map((e) => ({
         id: e.id,
         title: e.title,
-        communityName: e.community.name,
+        communityName: e.community?.name ?? 'Sans communauté',
       }))}
       smartAlerts={smartAlerts}
     />

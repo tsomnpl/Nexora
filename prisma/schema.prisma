@@ -14,9 +14,17 @@ enum Role {
 }
 
 enum CommunityStatus {
-  ACTIVE
-  INACTIVE
-  ARCHIVED
+  EN_ATTENTE
+  APPROUVEE
+  REFUSEE
+  ARCHIVEE
+}
+
+enum MembershipStatus {
+  EN_ATTENTE
+  ACCEPTEE
+  REFUSEE
+  SUSPENDUE
 }
 
 enum EventStatus {
@@ -73,6 +81,16 @@ enum NotificationCategory {
   REPORT_AVAILABLE
   ADMIN_ACTION
   SUPPORT_TICKET
+  COMMUNITY_REQUESTED
+  COMMUNITY_APPROVED
+  COMMUNITY_REFUSED
+  COMMUNITY_ADMIN_DESIGNATED
+  MEMBERSHIP_REQUESTED
+  MEMBERSHIP_ACCEPTED
+  MEMBERSHIP_REFUSED
+  MEMBERSHIP_SUSPENDED
+  CAN_CREATE_EVENTS_GRANTED
+  CAN_CREATE_EVENTS_REVOKED
 }
 
 enum SupportTicketStatus {
@@ -144,6 +162,9 @@ model User {
   ticketAssignmentsBy   SupportTicketAssignmentHistory[] @relation("AssignmentActor")
   ticketStatusChanges   SupportTicketStatusHistory[] @relation("StatusChangeActor")
   passkeys          PasskeyCredential[] @relation("UserPasskeys")
+  administeredCommunities Community[] @relation("CommunityAdmin")
+  requestedCommunities    Community[] @relation("CommunityRequester")
+  memberships             CommunityMembership[]
 
   @@index([role])
   @@index([communityId])
@@ -163,15 +184,22 @@ model Community {
   location         String          @default("Lomé, Togo")
   responsibleName  String
   responsibleEmail String
-  status           CommunityStatus @default(ACTIVE)
+  status           CommunityStatus @default(EN_ATTENTE)
+  rejectionReason  String?
+  adminUserId      String?
+  adminUser        User?           @relation("CommunityAdmin", fields: [adminUserId], references: [id], onDelete: SetNull)
+  requestedById    String?
+  requestedBy      User?           @relation("CommunityRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+  reviewedAt       DateTime?
   isPublic         Boolean         @default(true)
   isDemo           Boolean         @default(false)
   joinedAt         DateTime        @default(now())
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
-  users         User[]            @relation("UserCommunity")
+  users         User[]                 @relation("UserCommunity")
   members       CommunityMember[]
+  memberships   CommunityMembership[]
   events        Event[]
   conventions   Convention[]
   documents     Document[]
@@ -183,8 +211,11 @@ model Community {
   @@index([status])
   @@index([domain])
   @@index([isPublic])
+  @@index([adminUserId])
+  @@index([requestedById])
 }
 
+/// Contacts / référents affichés (hors comptes utilisateur).
 model CommunityMember {
   id          String    @id @default(cuid())
   communityId String
@@ -198,6 +229,26 @@ model CommunityMember {
   createdAt   DateTime  @default(now())
 
   @@index([communityId])
+}
+
+/// Adhésion compte ↔ communauté (workflow + droit de proposition).
+model CommunityMembership {
+  id              String           @id @default(cuid())
+  communityId     String
+  community       Community        @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status          MembershipStatus @default(EN_ATTENTE)
+  canCreateEvents Boolean          @default(false)
+  message         String?
+  decidedAt       DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([communityId, userId])
+  @@index([communityId])
+  @@index([userId])
+  @@index([status])
 }
 
 model Venue {
@@ -256,8 +307,9 @@ model Event {
   title                  String
   slug                   String          @unique
   description            String
-  communityId            String
-  community              Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  /// Nullable uniquement pour orphelins gérés par l'Institut (pas d'assignation arbitraire).
+  communityId            String?
+  community              Community?      @relation(fields: [communityId], references: [id], onDelete: SetNull)
   eventType              String
   location               String
   venueId                String?

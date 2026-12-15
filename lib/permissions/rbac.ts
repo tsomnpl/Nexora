@@ -100,6 +100,10 @@ export function canArchiveCommunity(user: AuthenticatedUser): boolean {
   return isAdmin(user);
 }
 
+/**
+ * Check synchrone (rôle seul). La proposition réelle doit aussi passer
+ * `assertCanProposeEvent` (communauté APPROUVEE + membership + canCreateEvents).
+ */
 export function canCreateEventForCommunity(
   user: AuthenticatedUser,
   communityId: string,
@@ -111,13 +115,27 @@ export function canCreateEventForCommunity(
   return false;
 }
 
+export function canRequestCommunity(user: AuthenticatedUser): boolean {
+  return Boolean(user.isActive);
+}
+
+export function canApproveCommunity(user: AuthenticatedUser): boolean {
+  return isAdmin(user);
+}
+
+export function canDesignateCommunityAdmin(user: AuthenticatedUser): boolean {
+  return isAdmin(user);
+}
+
 export function canManageEvent(
   user: AuthenticatedUser,
-  event: { communityId: string },
+  event: { communityId: string | null },
 ): boolean {
   if (isAdmin(user)) return true;
   if (isResponsable(user)) {
-    return user.communityId === event.communityId;
+    return (
+      event.communityId !== null && user.communityId === event.communityId
+    );
   }
   return false;
 }

@@ -81,6 +81,7 @@ export async function GET(request: Request) {
       { communityId: string; communityName: string; domain: string; eventsCompleted: number; cumulativeParticipants: number }
     >();
     for (const evt of completed) {
+      if (!evt.communityId || !evt.community) continue;
       const existing = byCommunityMap.get(evt.communityId) ?? {
         communityId: evt.communityId,
         communityName: evt.community.name,
@@ -120,8 +121,8 @@ export async function GET(request: Request) {
         id: e.id,
         title: e.title,
         communityId: e.communityId,
-        communityName: e.community.name,
-        domain: e.community.domain,
+        communityName: e.community?.name ?? 'Sans communauté',
+        domain: e.community?.domain ?? '',
         eventType: e.eventType,
         startDate: e.startDate,
         status: e.status,

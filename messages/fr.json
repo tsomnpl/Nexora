@@ -1,0 +1,69 @@
+{
+  "brand": {
+    "name": "NEXORA",
+    "tagline": "Connecter les communautés. Mesurer l'impact."
+  },
+  "nav": {
+    "home": "Accueil",
+    "events": "Événements",
+    "communities": "Communautés",
+    "institut": "L'Institut & lieux",
+    "propose": "Proposer une activité",
+    "signIn": "Connexion",
+    "privateSpace": "Espace privé",
+    "mySpace": "Mon espace",
+    "notifications": "Notifications",
+    "openNav": "Ouvrir la navigation"
+  },
+  "theme": {
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système",
+    "toggle": "Changer le thème"
+  },
+  "locale": {
+    "label": "Langue",
+    "fr": "Français",
+    "en": "English"
+  },
+  "communities": {
+    "title": "Communautés technologiques de Lomé",
+    "eyebrow": "Écosystème",
+    "subtitle": "Découvrez les communautés partenaires de l'Institut français du Togo et leurs activités publiées.",
+    "join": "Demander à rejoindre",
+    "joinPending": "Demande en attente",
+    "joined": "Membre",
+    "requestCreate": "Demander la création d'une communauté",
+    "requestCreateHint": "Votre demande sera examinée par l'Institut. Aucun administrateur n'est attribué automatiquement.",
+    "eventsCount": "{count} événement(s) public(s)",
+    "status": {
+      "EN_ATTENTE": "En attente",
+      "APPROUVEE": "Approuvée",
+      "REFUSEE": "Refusée",
+      "ARCHIVEE": "Archivée"
+    }
+  },
+  "membership": {
+    "accept": "Accepter",
+    "refuse": "Refuser",
+    "suspend": "Suspendre",
+    "grantCreate": "Autoriser les propositions",
+    "revokeCreate": "Retirer le droit de proposer"
+  },
+  "events": {
+    "propose": "Proposer une activité",
+    "gated": "Connexion, communauté approuvée, adhésion acceptée et droit de proposer requis."
+  },
+  "admin": {
+    "approveCommunity": "Approuver",
+    "refuseCommunity": "Refuser",
+    "designateAdmin": "Désigner l'administrateur"
+  },
+  "common": {
+    "loading": "Chargement…",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "search": "Rechercher",
+    "error": "Une erreur est survenue."
+  }
+}

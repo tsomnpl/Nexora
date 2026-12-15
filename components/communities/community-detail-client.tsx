@@ -30,6 +30,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { MembershipsPanel } from "@/components/communities/memberships-panel";
+import { CommunityApprovalActions } from "@/components/admin/community-approval-actions";
 
 interface CommunityDetail {
   id: string;
@@ -81,6 +83,13 @@ interface CommunityDetail {
     cumulativeParticipants: number;
     averageParticipants: number;
   };
+  memberships?: {
+    id: string;
+    status: "EN_ATTENTE" | "ACCEPTEE" | "REFUSEE" | "SUSPENDUE";
+    canCreateEvents: boolean;
+    message: string | null;
+    user: { id: string; fullName: string; email: string };
+  }[];
 }
 
 interface TimelineItemView {
@@ -178,16 +187,20 @@ export function CommunityDetailClient({
             <Badge
               variant="outline"
               className={
-                community.status === "ACTIVE"
+                community.status === "APPROUVEE"
                   ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                   : "border-amber-200 bg-amber-50 text-amber-700"
               }
             >
-              {community.status === "ACTIVE"
-                ? "En activité"
-                : community.status === "INACTIVE"
-                  ? "En veille"
-                  : community.status}
+              {community.status === "APPROUVEE"
+                ? "Approuvée"
+                : community.status === "EN_ATTENTE"
+                  ? "En attente"
+                  : community.status === "REFUSEE"
+                    ? "Refusée"
+                    : community.status === "ARCHIVEE"
+                      ? "Archivée"
+                      : community.status}
             </Badge>
             {community.isDemo && (
               <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800">
@@ -278,6 +291,7 @@ export function CommunityDetailClient({
       <Tabs defaultValue="general" className="space-y-4">
         <TabsList className="bg-white border border-slate-200 flex-wrap h-auto">
           <TabsTrigger value="general">Vue générale</TabsTrigger>
+          <TabsTrigger value="members">Membres</TabsTrigger>
           <TabsTrigger value="events">
             Événements ({community.events.length})
           </TabsTrigger>
@@ -294,6 +308,15 @@ export function CommunityDetailClient({
         </TabsList>
 
         <TabsContent value="general">
+          {isAdmin ? (
+            <div className="mb-4">
+              <CommunityApprovalActions
+                communityId={community.id}
+                status={community.status}
+                onDone={() => router.refresh()}
+              />
+            </div>
+          ) : null}
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className="lg:col-span-2 border-slate-200">
               <CardHeader>
@@ -366,6 +389,26 @@ export function CommunityDetailClient({
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+
+        <TabsContent value="members">
+          <Card className="border-slate-200">
+            <CardHeader>
+              <CardTitle className="text-base text-[#082B59]">
+                Adhésions & droits
+              </CardTitle>
+              <CardDescription>
+                Accepter, refuser ou suspendre les membres ; octroyer le droit de
+                proposer des activités.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <MembershipsPanel
+                communityId={community.id}
+                initialMemberships={community.memberships ?? []}
+              />
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="events">

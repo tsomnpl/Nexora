@@ -33,9 +33,15 @@ export function NexoraLogo({
     lg: "text-3xl tracking-[0.18em]",
   };
 
-  const wordColor = variant === "light" ? "text-white" : "text-[#082B59]";
+  // "dark" = navy wordmark on light chrome; flips to white under .dark
+  const wordColor =
+    variant === "light"
+      ? "text-white"
+      : "text-[#082B59] dark:text-[#E8EEF6]";
   const taglineColor =
-    variant === "light" ? "text-slate-300" : "text-[#64748B]";
+    variant === "light"
+      ? "text-slate-300"
+      : "text-[#64748B] dark:text-slate-400";
 
   return (
     <div className={cn("inline-flex items-center gap-3 select-none", className)}>

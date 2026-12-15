@@ -15,7 +15,7 @@ export async function assertEventOpenForRegistration(
       id: eventId,
       visibility: "PUBLIC",
       status: { in: ["APPROVED", "COMPLETED"] },
-      community: { isPublic: true, status: { not: "ARCHIVED" } },
+      community: { isPublic: true, status: "APPROUVEE" },
     },
     select: {
       id: true,

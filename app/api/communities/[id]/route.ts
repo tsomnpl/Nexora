@@ -294,7 +294,7 @@ export async function DELETE(
 
     const archived = await prisma.community.update({
       where: { id },
-      data: { status: "ARCHIVED", isPublic: false },
+      data: { status: "ARCHIVEE", isPublic: false },
     });
 
     await recordAuditLog({
