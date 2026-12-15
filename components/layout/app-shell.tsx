@@ -40,11 +40,6 @@ import {
 import { cn } from "@/lib/utils";
 import type { AuthenticatedUser } from "@/lib/auth/session";
 import { SupportHelpFab } from "@/components/support/support-help-fab";
-import {
-  ThemeToggle,
-  LocaleSelect,
-} from "@/components/ui/theme-locale-toggles";
-
 
 interface NavItem {
   href: string;
@@ -357,7 +352,7 @@ export function AppShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F3F6FA] dark:bg-[#071526]">
+    <div className="flex min-h-screen bg-[#F3F6FA]">
       {/* Sidebar Desktop */}
       <aside
         className={cn(
@@ -376,7 +371,7 @@ export function AppShell({
         )}
       >
         {/* Top Header — blanc pur, sans effet de flou */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-[#D8E0EA] bg-white px-4 lg:px-6 dark:border-slate-700 dark:bg-[#071526]">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-[#D8E0EA] bg-white px-4 lg:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
@@ -410,10 +405,6 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="flex items-center gap-1.5 shrink-0">
-              <LocaleSelect />
-              <ThemeToggle />
-            </div>
             {/* Sélecteur de rôle de démonstration — visible UNIQUEMENT avant configuration Clerk */}
             {!clerkConfigured && isAdmin && (
               <div className="hidden md:flex items-center gap-2 rounded-[6px] border border-[#D8E0EA] bg-[#F3F6FA] px-2.5 py-1">

@@ -16,7 +16,7 @@ import {
 } from "@/lib/permissions/communities";
 import { AuthorizationError } from "@/lib/permissions/rbac";
 import { getDictionary, t } from "@/lib/i18n/dictionaries";
-import { isLocale, defaultLocale, locales } from "@/lib/i18n/config";
+import { isLocale, defaultLocale } from "@/lib/i18n/config";
 import { localeDate, localeNumber } from "@/lib/i18n/format";
 import { reviewCommunitySchema, joinCommunitySchema } from "@/lib/validations/schemas";
 
@@ -177,17 +177,12 @@ describe("NEXORA — Communautés RBAC (19 scénarios)", () => {
     ).toBe(false);
   });
 
-  it("19. i18n FR défaut + EN + dates/nombres localisés", () => {
+  it("19. chrome FR par défaut + dates/nombres localisés (pas de sélecteur thème/langue)", () => {
     expect(defaultLocale).toBe("fr");
-    expect(locales).toEqual(["fr", "en"]);
     expect(isLocale("fr")).toBe(true);
-    expect(isLocale("en")).toBe(true);
-    expect(isLocale("de")).toBe(false);
 
     const fr = getDictionary("fr");
-    const en = getDictionary("en");
     expect(t(fr, "nav.communities")).toBe("Communautés");
-    expect(t(en, "nav.communities")).toBe("Communities");
     expect(t(fr, "communities.eventsCount", { count: 3 })).toContain("3");
 
     const d = localeDate("2026-06-15T12:00:00Z", "fr", {
@@ -197,6 +192,5 @@ describe("NEXORA — Communautés RBAC (19 scénarios)", () => {
     });
     expect(d.length).toBeGreaterThan(4);
     expect(localeNumber(1234.5, "fr")).toMatch(/1/);
-    expect(localeNumber(1234.5, "en")).toMatch(/1/);
   });
 });
