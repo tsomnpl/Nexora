@@ -407,9 +407,11 @@ export function AppShell({
             </nav>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <LocaleSelect />
-            <ThemeToggle />
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <LocaleSelect />
+              <ThemeToggle />
+            </div>
             {/* Sélecteur de rôle de démonstration — visible UNIQUEMENT avant configuration Clerk */}
             {!clerkConfigured && isAdmin && (
               <div className="hidden md:flex items-center gap-2 rounded-[6px] border border-[#D8E0EA] bg-[#F3F6FA] px-2.5 py-1">

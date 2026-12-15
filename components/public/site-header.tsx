@@ -68,16 +68,18 @@ export function PublicSiteHeader({ viewer = null }: { viewer?: PublicViewer }) {
           })}
         </nav>
 
-        <div className="flex items-center gap-2 min-w-0">
-          <LocaleSelect />
-          <ThemeToggle />
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <LocaleSelect />
+            <ThemeToggle />
+          </div>
           {viewer ? (
-            <>
+            <div className="flex items-center gap-2 sm:gap-2.5 border-l border-[#D8E0EA] pl-2 sm:pl-3 dark:border-slate-700 min-w-0">
               <div className="hidden sm:flex flex-col items-end leading-tight min-w-0">
-                <span className="text-xs font-semibold text-[#082B59] max-w-[160px] truncate dark:text-[#00C6D7]">
+                <span className="text-xs font-semibold text-[#082B59] max-w-[140px] truncate dark:text-[#00C6D7]">
                   {viewer.fullName}
                 </span>
-                <span className="text-[11px] text-[#64748B] max-w-[180px] truncate">
+                <span className="text-[11px] text-[#64748B] max-w-[160px] truncate">
                   {viewer.email}
                 </span>
               </div>
@@ -87,14 +89,14 @@ export function PublicSiteHeader({ viewer = null }: { viewer?: PublicViewer }) {
               >
                 {initials || "NX"}
               </div>
-              <Link href="/dashboard">
+              <Link href="/dashboard" className="shrink-0">
                 <Button className="bg-[#082B59] hover:bg-[#164E8A] text-white rounded-[6px]">
                   {tt("nav.mySpace")}
                 </Button>
               </Link>
-            </>
+            </div>
           ) : (
-            <>
+            <div className="flex items-center gap-2 border-l border-[#D8E0EA] pl-2 sm:pl-3 dark:border-slate-700 shrink-0">
               <Link href="/sign-in" className="hidden sm:block">
                 <Button variant="ghost" className="text-[#082B59] dark:text-[#00C6D7]">
                   {tt("nav.signIn")}
@@ -105,7 +107,7 @@ export function PublicSiteHeader({ viewer = null }: { viewer?: PublicViewer }) {
                   {tt("nav.privateSpace")}
                 </Button>
               </Link>
-            </>
+            </div>
           )}
         </div>
       </div>
