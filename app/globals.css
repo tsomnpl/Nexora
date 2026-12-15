@@ -146,6 +146,16 @@
   color: #64748B;
 }
 
+.dark .swiss-label {
+  color: #94a3b8;
+}
+
+.dark .swiss-banner {
+  border-color: #1e3a5f;
+  border-left-color: #00c6d7;
+  background-color: #122844;
+}
+
 .swiss-banner {
   border: 1px solid #D8E0EA;
   border-left: 3px solid #00C6D7;

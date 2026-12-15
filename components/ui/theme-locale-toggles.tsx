@@ -56,7 +56,7 @@ export function LocaleSelect() {
         }}
       >
         <SelectTrigger
-          className="h-9 w-[92px] shrink-0 rounded-[6px] border-[#D8E0EA] bg-white text-xs dark:border-slate-600 dark:bg-slate-900"
+          className="h-9 w-[92px] shrink-0 rounded-[6px] border-[#D8E0EA] bg-white text-xs text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
           aria-label={tt("locale.label")}
         >
           <SelectValue />
