@@ -180,10 +180,10 @@ export async function getDashboardMetrics(params: {
     ]);
 
   const activeCommunities = communities.filter(
-    (c) => c.status === "ACTIVE",
+    (c) => c.status === "APPROUVEE",
   ).length;
   const inactiveCommunities = communities.filter(
-    (c) => c.status !== "ACTIVE",
+    (c) => c.status !== "APPROUVEE",
   ).length;
 
   const completedEvents = events.filter((e) => e.status === "COMPLETED");
@@ -291,6 +291,7 @@ export async function getDashboardMetrics(params: {
     commStats.set(c.id, { events: 0, participants: 0 });
   }
   for (const evt of events) {
+    if (!evt.communityId) continue;
     const stat = commStats.get(evt.communityId);
     if (stat) {
       stat.events += 1;
@@ -469,9 +470,9 @@ export async function computeSmartAlerts(
         severity: "WARNING",
         category: "MISSING_REPORT",
         title: `Compte rendu manquant : ${evt.title}`,
-        description: `Événement terminé organisé par ${evt.community.name} sans compte rendu documenté.`,
+        description: `Événement terminé organisé par ${evt.community?.name ?? 'Sans communauté'} sans compte rendu documenté.`,
         resourceUrl: "/events",
-        communityName: evt.community.name,
+        communityName: evt.community?.name ?? 'Sans communauté',
       });
     }
 
@@ -481,9 +482,9 @@ export async function computeSmartAlerts(
         severity: "WARNING",
         category: "DATA_ANOMALY",
         title: `Anomalie de saisie : 0 participant déclaré`,
-        description: `L'événement terminé « ${evt.title} » (${evt.community.name}) indique 0 participant.`,
+        description: `L'événement terminé « ${evt.title} » (${evt.community?.name ?? 'Sans communauté'}) indique 0 participant.`,
         resourceUrl: "/events",
-        communityName: evt.community.name,
+        communityName: evt.community?.name ?? 'Sans communauté',
       });
     }
 
@@ -493,16 +494,16 @@ export async function computeSmartAlerts(
         severity: "CRITICAL",
         category: "DATA_ANOMALY",
         title: `Incohérence de dates : ${evt.title}`,
-        description: `La date de fin est antérieure à la date de début pour ${evt.community.name}.`,
+        description: `La date de fin est antérieure à la date de début pour ${evt.community?.name ?? 'Sans communauté'}.`,
         resourceUrl: "/events",
-        communityName: evt.community.name,
+        communityName: evt.community?.name ?? 'Sans communauté',
       });
     }
   }
 
   // 3. Communautés sans activité récente (> 90 jours) ou informations incomplètes
   for (const comm of communities) {
-    if (comm.status === "ARCHIVED") continue;
+    if (comm.status === "ARCHIVEE" || comm.status === "REFUSEE") continue;
     const lastEvt = comm.events[0];
     if (!lastEvt || lastEvt.startDate < ninetyDaysAgo) {
       alerts.push({

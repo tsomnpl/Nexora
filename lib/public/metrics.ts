@@ -58,7 +58,7 @@ export async function loadPublicPortalData(prisma: PrismaClient) {
     uniqueSum,
   ] = await Promise.all([
     prisma.community.findMany({
-      where: { isPublic: true, status: { not: "ARCHIVED" } },
+      where: { isPublic: true, status: "APPROUVEE" },
       select: {
         id: true,
         name: true,
@@ -164,21 +164,25 @@ export async function loadPublicPortalData(prisma: PrismaClient) {
     publicEventCount: c._count.events,
   }));
 
-  const eventRows: PublicEventRow[] = recentEvents.map((e) => ({
-    id: e.id,
-    title: e.title,
-    description: e.description,
-    eventType: e.eventType,
-    location: e.location,
-    startDate: e.startDate,
-    endDate: e.endDate,
-    participantCount: e.participantCount,
-    uniqueParticipantCount: e.uniqueParticipantCount,
-    status: e.status as "APPROVED" | "COMPLETED",
-    isDemo: e.isDemo,
-    hasPublicReport: Boolean(e.reportContent?.trim()),
-    community: e.community,
-  }));
+  const eventRows: PublicEventRow[] = recentEvents
+    .filter((e): e is typeof e & { community: NonNullable<typeof e.community> } =>
+      Boolean(e.community),
+    )
+    .map((e) => ({
+      id: e.id,
+      title: e.title,
+      description: e.description,
+      eventType: e.eventType,
+      location: e.location,
+      startDate: e.startDate,
+      endDate: e.endDate,
+      participantCount: e.participantCount,
+      uniqueParticipantCount: e.uniqueParticipantCount,
+      status: e.status as "APPROVED" | "COMPLETED",
+      isDemo: e.isDemo,
+      hasPublicReport: Boolean(e.reportContent?.trim()),
+      community: e.community,
+    }));
 
   return {
     stats,

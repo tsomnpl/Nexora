@@ -23,6 +23,12 @@ export default async function CommunityDetailPage({
     where: { id },
     include: {
       events: { orderBy: { startDate: "desc" } },
+      memberships: {
+        include: {
+          user: { select: { id: true, fullName: true, email: true } },
+        },
+        orderBy: [{ status: "asc" }, { createdAt: "desc" }],
+      },
       conventions: {
         where: isAdmin(user) ? {} : { isSharedWithCommunity: true },
         orderBy: { endDate: "asc" },
@@ -146,6 +152,13 @@ export default async function CommunityDetailPage({
               ? Math.round(cumulativeParticipants / completed.length)
               : 0,
         },
+        memberships: community.memberships.map((m) => ({
+          id: m.id,
+          status: m.status,
+          canCreateEvents: m.canCreateEvents,
+          message: m.message,
+          user: m.user,
+        })),
       }}
     />
   );

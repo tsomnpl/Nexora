@@ -3,11 +3,13 @@ export const DEMO_ENVIRONMENT_BANNER =
   "ENVIRONNEMENT DE DÉMONSTRATION — Les communautés, événements et indicateurs affichés sont fictifs. Ils illustrent les fonctionnalités de NEXORA et ne constituent pas un registre officiel de l'Institut français du Togo.";
 
 export function communityStatusLabel(
-  status: "ACTIVE" | "INACTIVE" | "ARCHIVED" | string,
+  status: string,
 ): string {
-  if (status === "ACTIVE") return "En activité";
+  if (status === "APPROUVEE" || status === "ACTIVE") return "En activité";
+  if (status === "EN_ATTENTE") return "En attente";
+  if (status === "REFUSEE") return "Refusée";
   if (status === "INACTIVE") return "En veille";
-  if (status === "ARCHIVED") return "Archivée";
+  if (status === "ARCHIVEE" || status === "ARCHIVED") return "Archivée";
   return status;
 }
 

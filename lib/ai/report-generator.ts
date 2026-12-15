@@ -59,11 +59,11 @@ export async function generateInstitutionalReport(
   );
   const documentedResults = completedEvents
     .filter((e) => Boolean(e.results))
-    .map((e) => `- **${e.title}** (${e.community.name}) : ${e.results}`);
+    .map((e) => `- **${e.title}** (${e.community?.name ?? 'Sans communauté'}) : ${e.results}`);
 
   const metricsSnapshot = {
     totalCommunities: communities.length,
-    activeCommunities: communities.filter((c) => c.status === "ACTIVE").length,
+    activeCommunities: communities.filter((c) => c.status === "APPROUVEE").length,
     totalEvents: events.length,
     completedEvents: completedEvents.length,
     cumulativeParticipants,
@@ -73,7 +73,7 @@ export async function generateInstitutionalReport(
     communitiesInvolved: communities.map((c) => c.name),
     eventsSummary: completedEvents.map((e) => ({
       title: e.title,
-      community: e.community.name,
+      community: e.community?.name ?? 'Sans communauté',
       date: e.startDate.toISOString().slice(0, 10),
       type: e.eventType,
       participants: e.participantCount,

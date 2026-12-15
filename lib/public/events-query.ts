@@ -21,7 +21,7 @@ export function publicEventWhere(
   const and: Prisma.EventWhereInput[] = [
     { visibility: "PUBLIC" },
     { status: { in: [...PUBLIC_STATUSES] } },
-    { community: { isPublic: true, status: { not: "ARCHIVED" } } },
+    { community: { isPublic: true, status: "APPROUVEE" } },
   ];
 
   if (filters.q?.trim()) {

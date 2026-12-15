@@ -26,7 +26,7 @@ export default async function PublicCommunityDetailPage({
     where: {
       id,
       isPublic: true,
-      status: { not: "ARCHIVED" },
+      status: "APPROUVEE",
     },
     select: {
       id: true,
@@ -137,7 +137,7 @@ export default async function PublicCommunityDetailPage({
                 <span className="inline-flex items-center gap-1.5 text-slate-700">
                   <span
                     className={`h-2 w-2 ${
-                      community.status === "ACTIVE"
+                      community.status === "APPROUVEE"
                         ? "bg-emerald-600"
                         : "bg-slate-400"
                     }`}

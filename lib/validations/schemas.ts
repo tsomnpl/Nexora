@@ -25,7 +25,9 @@ export const createCommunitySchema = z.object({
   location: z.string().trim().min(2).max(160).default("Lomé, Togo"),
   responsibleName: z.string().trim().min(2, "Nom du responsable requis").max(120),
   responsibleEmail: z.string().trim().email("Email du responsable invalide"),
-  status: z.enum(["ACTIVE", "INACTIVE", "ARCHIVED"]).default("ACTIVE"),
+  status: z
+    .enum(["EN_ATTENTE", "APPROUVEE", "REFUSEE", "ARCHIVEE"])
+    .default("EN_ATTENTE"),
   isPublic: z.boolean().default(true),
   socialLinks: z
     .object({
@@ -34,9 +36,50 @@ export const createCommunitySchema = z.object({
       x: safeUrlSchema,
     })
     .optional(),
+  rejectionReason: z.string().trim().max(2000).optional().nullable(),
+  adminUserId: z.string().trim().min(1).optional().nullable(),
 });
 
 export const updateCommunitySchema = createCommunitySchema.partial();
+
+export const requestCommunitySchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  description: z.string().trim().min(10).max(2000),
+  domain: z.string().trim().min(2).max(100),
+  email: z.string().trim().email(),
+  phone: z.string().trim().max(40).optional().nullable(),
+  website: safeUrlSchema,
+  location: z.string().trim().min(2).max(160).default("Lomé, Togo"),
+  responsibleName: z.string().trim().min(2).max(120),
+  responsibleEmail: z.string().trim().email(),
+});
+
+export const reviewCommunitySchema = z.object({
+  decision: z.enum(["APPROUVEE", "REFUSEE"]),
+  rejectionReason: z.string().trim().max(2000).optional().nullable(),
+  adminUserId: z.string().trim().min(1).optional().nullable(),
+});
+
+export const designateAdminSchema = z.object({
+  adminUserId: z.string().trim().min(1),
+});
+
+export const joinCommunitySchema = z.object({
+  message: z.string().trim().max(1000).optional().nullable(),
+});
+
+export const reviewMembershipSchema = z.object({
+  decision: z.enum(["ACCEPTEE", "REFUSEE", "SUSPENDUE"]),
+  canCreateEvents: z.boolean().optional(),
+});
+
+export const membershipCanCreateEventsSchema = z.object({
+  canCreateEvents: z.boolean(),
+});
+
+export const attachOrphanEventSchema = z.object({
+  communityId: z.string().trim().min(1).nullable(),
+});
 
 export const createEventSchema = z.object({
   title: z.string().trim().min(3, "Titre requis (3 caractères min.)").max(180),

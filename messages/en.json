@@ -1,0 +1,69 @@
+{
+  "brand": {
+    "name": "NEXORA",
+    "tagline": "Connect communities. Measure impact."
+  },
+  "nav": {
+    "home": "Home",
+    "events": "Events",
+    "communities": "Communities",
+    "institut": "The Institute & venues",
+    "propose": "Propose an activity",
+    "signIn": "Sign in",
+    "privateSpace": "Private space",
+    "mySpace": "My space",
+    "notifications": "Notifications",
+    "openNav": "Open navigation"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "toggle": "Toggle theme"
+  },
+  "locale": {
+    "label": "Language",
+    "fr": "Français",
+    "en": "English"
+  },
+  "communities": {
+    "title": "Tech communities in Lomé",
+    "eyebrow": "Ecosystem",
+    "subtitle": "Discover partner communities of the Institut français du Togo and their published activities.",
+    "join": "Request to join",
+    "joinPending": "Request pending",
+    "joined": "Member",
+    "requestCreate": "Request a new community",
+    "requestCreateHint": "Your request will be reviewed by the Institute. No admin is assigned automatically.",
+    "eventsCount": "{count} public event(s)",
+    "status": {
+      "EN_ATTENTE": "Pending",
+      "APPROUVEE": "Approved",
+      "REFUSEE": "Refused",
+      "ARCHIVEE": "Archived"
+    }
+  },
+  "membership": {
+    "accept": "Accept",
+    "refuse": "Refuse",
+    "suspend": "Suspend",
+    "grantCreate": "Allow event proposals",
+    "revokeCreate": "Revoke proposal right"
+  },
+  "events": {
+    "propose": "Propose an activity",
+    "gated": "Sign-in, an approved community, accepted membership, and proposal rights are required."
+  },
+  "admin": {
+    "approveCommunity": "Approve",
+    "refuseCommunity": "Refuse",
+    "designateAdmin": "Designate admin"
+  },
+  "common": {
+    "loading": "Loading…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "search": "Search",
+    "error": "Something went wrong."
+  }
+}

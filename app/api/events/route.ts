@@ -5,10 +5,10 @@ import {
   requireAuth,
   isAdmin,
   isResponsable,
-  canCreateEventForCommunity,
   AuthorizationError,
   handleApiError,
 } from "@/lib/permissions/rbac";
+import { assertCanProposeEvent } from "@/lib/permissions/communities";
 import { assertSameOriginWrite } from "@/lib/security/csrf";
 import { createEventSchema, slugify } from "@/lib/validations/schemas";
 import { recordAuditLog } from "@/lib/audit/logger";
@@ -90,16 +90,14 @@ export async function POST(request: Request) {
     const body = createEventSchema.parse(await request.json());
 
     const targetCommunityId = isResponsable(user)
-      ? (user.communityId ?? "")
+      ? (user.communityId ?? body.communityId)
       : body.communityId;
 
-    if (!targetCommunityId || !canCreateEventForCommunity(user, targetCommunityId)) {
-      throw new AuthorizationError(
-        403,
-        "FORBIDDEN",
-        "Vous ne pouvez proposer ou créer un événement que pour votre propre communauté.",
-      );
-    }
+    const proposed = await assertCanProposeEvent(user, targetCommunityId);
+    const community = {
+      id: proposed.communityId,
+      name: proposed.communityName,
+    };
 
     const startDate = new Date(body.startDate);
     const endDate = new Date(body.endDate);
@@ -115,13 +113,6 @@ export async function POST(request: Request) {
     }
 
     const prisma = await getPrisma();
-    const community = await prisma.community.findUnique({
-      where: { id: targetCommunityId },
-      select: { id: true, name: true },
-    });
-    if (!community) {
-      throw new AuthorizationError(404, "NOT_FOUND", "Communauté organisatrice introuvable.");
-    }
 
     const { assertRoomAvailable } = await import("@/lib/events/room-availability");
     await assertRoomAvailable(prisma, {

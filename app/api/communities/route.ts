@@ -35,11 +35,18 @@ export async function GET(request: Request) {
       where.id = user.communityId ?? "__none__";
     } else if (!isAdmin(user)) {
       where.isPublic = true;
-      where.status = { not: "ARCHIVED" };
+      where.status = "APPROUVEE";
     }
 
-    if (status && ["ACTIVE", "INACTIVE", "ARCHIVED"].includes(status)) {
-      where.status = status as "ACTIVE" | "INACTIVE" | "ARCHIVED";
+    if (
+      status &&
+      ["EN_ATTENTE", "APPROUVEE", "REFUSEE", "ARCHIVEE"].includes(status)
+    ) {
+      where.status = status as
+        | "EN_ATTENTE"
+        | "APPROUVEE"
+        | "REFUSEE"
+        | "ARCHIVEE";
     }
     if (domain) {
       where.domain = domain;
@@ -160,6 +167,23 @@ export async function POST(request: Request) {
       slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
     }
 
+    const status = body.status === "EN_ATTENTE" ? "EN_ATTENTE" : body.status;
+    const adminUserId = body.adminUserId ?? null; // may be null — designation optional at create
+
+    if (status === "APPROUVEE" && adminUserId) {
+      const adminUser = await prisma.user.findUnique({
+        where: { id: adminUserId },
+        select: { id: true, isActive: true },
+      });
+      if (!adminUser?.isActive) {
+        throw new AuthorizationError(
+          400,
+          "INVALID_ADMIN",
+          "Administrateur désigné invalide.",
+        );
+      }
+    }
+
     const created = await prisma.community.create({
       data: {
         name: body.name,
@@ -173,18 +197,49 @@ export async function POST(request: Request) {
         location: body.location,
         responsibleName: body.responsibleName,
         responsibleEmail: body.responsibleEmail,
-        status: body.status,
-        isPublic: body.isPublic,
+        status,
+        isPublic: status === "APPROUVEE" ? body.isPublic : false,
         isDemo: false,
+        adminUserId: adminUserId,
+        reviewedAt: status === "APPROUVEE" ? new Date() : null,
       },
     });
+
+    if (adminUserId && status === "APPROUVEE") {
+      await prisma.communityMembership.upsert({
+        where: {
+          communityId_userId: { communityId: created.id, userId: adminUserId },
+        },
+        create: {
+          communityId: created.id,
+          userId: adminUserId,
+          status: "ACCEPTEE",
+          canCreateEvents: true,
+          decidedAt: new Date(),
+        },
+        update: {
+          status: "ACCEPTEE",
+          canCreateEvents: true,
+          decidedAt: new Date(),
+        },
+      });
+      await prisma.user.update({
+        where: { id: adminUserId },
+        data: { role: "RESPONSABLE_COMMUNAUTE", communityId: created.id },
+      });
+    }
 
     await recordAuditLog({
       user,
       action: "COMMUNITY_CREATED",
       entityType: "Community",
       entityId: created.id,
-      metadata: { name: created.name, domain: created.domain },
+      metadata: {
+        name: created.name,
+        domain: created.domain,
+        status: created.status,
+        adminUserId,
+      },
     });
 
     return NextResponse.json({ community: created }, { status: 201 });

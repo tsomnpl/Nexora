@@ -82,6 +82,42 @@
   --sidebar-ring: #082B59;
 }
 
+.dark {
+  /* NEXORA dark — deep navy surfaces, cyan accent preserved */
+  --background: #071526;
+  --foreground: #E8EEF6;
+  --card: #0C1F38;
+  --card-foreground: #E8EEF6;
+  --popover: #0C1F38;
+  --popover-foreground: #E8EEF6;
+  --primary: #00C6D7;
+  --primary-foreground: #071526;
+  --secondary: #122844;
+  --secondary-foreground: #E8EEF6;
+  --muted: #122844;
+  --muted-foreground: #94A3B8;
+  --accent: #00C6D7;
+  --accent-foreground: #071526;
+  --destructive: #F87171;
+  --border: #1E3A5F;
+  --input: #1E3A5F;
+  --ring: #00C6D7;
+  --chart-1: #00C6D7;
+  --chart-2: #5B9BD5;
+  --chart-3: #082B59;
+  --chart-4: #94A3B8;
+  --chart-5: #475569;
+  --sidebar: #071526;
+  --sidebar-foreground: #E8EEF6;
+  --sidebar-primary: #00C6D7;
+  --sidebar-primary-foreground: #071526;
+  --sidebar-accent: #122844;
+  --sidebar-accent-foreground: #E8EEF6;
+  --sidebar-border: #1E3A5F;
+  --sidebar-ring: #00C6D7;
+  color-scheme: dark;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

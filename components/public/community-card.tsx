@@ -22,7 +22,7 @@ export function PublicCommunityCardView({
           <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
             <span
               className={`inline-block h-2 w-2 ${
-                community.status === "ACTIVE" ? "bg-emerald-600" : "bg-slate-400"
+                community.status === "APPROUVEE" ? "bg-emerald-600" : "bg-slate-400"
               }`}
             />
             {communityStatusLabel(community.status)}

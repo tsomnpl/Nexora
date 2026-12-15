@@ -12,7 +12,7 @@ export type EventCardData = {
   startDate: Date | string;
   endDate: Date | string;
   posterUrl?: string | null;
-  community: { name: string };
+  community: { name: string } | null;
   venue?: { name: string } | null;
   room?: { name: string } | null;
 };
@@ -70,7 +70,7 @@ export function PublicEventCard({ event }: { event: EventCardData }) {
             <MapPin className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#082B59]" />
             <span>
               {place}
-              {event.community?.name ? ` · ${event.community.name}` : ""}
+              {event.community?.name ? ` · ${event.community?.name ?? 'Sans communauté'}` : ""}
             </span>
           </div>
         </div>
